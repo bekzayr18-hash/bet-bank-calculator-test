@@ -35,7 +35,7 @@ export function StrategySelector({ strategies, selectedId, onChange, onDetails }
         {selected?.description}
       </p>
       <button
-        className="btn btn-secondary"
+        className="btn btn-primary"
         style={{marginTop: '10px', padding: '10px', fontSize: '0.88rem'}}
         onClick={onDetails}
         disabled={!selected}

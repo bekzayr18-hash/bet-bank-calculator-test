@@ -98,7 +98,7 @@ export function StrategyDetailScreen({ strategy, onBack }: Props) {
 
   return (
     <div className="strategy-detail">
-      <button className="btn btn-secondary back-btn" onClick={onBack}>
+      <button className="btn btn-primary back-btn" onClick={onBack}>
         ← Назад к калькулятору
       </button>
 
@@ -148,7 +148,7 @@ export function StrategyDetailScreen({ strategy, onBack }: Props) {
         </ul>
       </div>
 
-      <button className="btn btn-secondary back-btn-bottom" onClick={onBack}>
+      <button className="btn btn-primary back-btn-bottom" onClick={onBack}>
         ← Назад к калькулятору
       </button>
     </div>
