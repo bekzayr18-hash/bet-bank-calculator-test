@@ -8,7 +8,6 @@ interface Props {
     firstBet: string;
     odds: string;
     maxSteps: string;
-    martingaleLimit: string;
     kellyProbability: string;
     kellyFraction: string;
     flatPercent: string;
@@ -18,7 +17,7 @@ interface Props {
 }
 
 export function InputFields({ mode, strategy, values, onChange, error }: Props) {
-  const { bank, firstBet, odds, maxSteps, martingaleLimit, kellyProbability, kellyFraction, flatPercent } = values;
+  const { bank, firstBet, odds, maxSteps, kellyProbability, kellyFraction, flatPercent } = values;
 
   return (
     <>
@@ -71,7 +70,7 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
         </div>
 
         <div className="input-group">
-          <label htmlFor="maxSteps">Количество шагов</label>
+          <label htmlFor="maxSteps">Глубина догона (шагов до выигрыша)</label>
           <input
             type="number"
             id="maxSteps"
@@ -83,26 +82,12 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
             onChange={e => onChange('maxSteps', e.target.value)}
             placeholder="10"
           />
+          <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '6px'}}>
+            Шаги 1…N−1 — проигрыши, шаг N — выигрыш (догон).
+          </p>
         </div>
 
         {/* Стратегия-специфичные поля */}
-        {strategy?.id === 'martingale' && (
-          <div className="input-group">
-            <label htmlFor="martingaleLimit">Лимит удвоений (макс. шаг прогрессии)</label>
-            <input
-              type="number"
-              id="martingaleLimit"
-              inputMode="numeric"
-              step="1"
-              min="1"
-              max="20"
-              value={martingaleLimit}
-              onChange={e => onChange('martingaleLimit', e.target.value)}
-              placeholder="7"
-            />
-          </div>
-        )}
-
         {strategy?.id === 'kelly' && (
           <>
             <div className="input-group">

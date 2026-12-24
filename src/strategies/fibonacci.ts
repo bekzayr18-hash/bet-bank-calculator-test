@@ -24,12 +24,20 @@ export const fibonacciStrategy: Strategy = {
     const baseBet = params.firstBet || params.bank! * 0.01;
     const odds = params.odds;
     const stepsCount = params.maxSteps;
-    const initialBank = params.bank ?? baseBet * 1000; // большой запас для демо
 
     // Последовательность Фибоначчи
     const fib = [1, 1];
-    for (let i = 2; i < 30; i++) {
+    for (let i = 2; i <= stepsCount; i++) {
       fib[i] = fib[i - 1] + fib[i - 2];
+    }
+
+    // Если банк не задан — необходимый банк = сумма ставок на N шагов
+    let initialBank: number;
+    if (params.bank !== undefined) {
+      initialBank = params.bank;
+    } else {
+      initialBank = 0;
+      for (let i = 0; i < stepsCount; i++) initialBank += baseBet * fib[i];
     }
 
     let bank = initialBank;
@@ -64,8 +72,8 @@ export const fibonacciStrategy: Strategy = {
       const bankBefore = bank;
       maxBet = Math.max(maxBet, currentBet);
 
-      // Демо-логика: проигрываем до индекса 8, потом выигрываем
-      const isWin = fibIndex >= 8;
+      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
+      const isWin = step === stepsCount;
 
       let profitLoss = 0;
       if (isWin) {

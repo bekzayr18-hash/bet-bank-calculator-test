@@ -63,8 +63,8 @@ export const flatStrategy: Strategy = {
       const bankBefore = bank;
       maxBet = Math.max(maxBet, currentBet);
 
-      // Демо: 50/50
-      const isWin = step % 2 === 0;
+      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
+      const isWin = step === stepsCount;
 
       let profitLoss = 0;
       if (isWin) {

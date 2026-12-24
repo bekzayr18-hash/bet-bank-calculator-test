@@ -79,9 +79,8 @@ export const kellyStrategy: Strategy = {
       const bankBefore = bank;
       maxBet = Math.max(maxBet, currentBet);
 
-      // Симуляция: выигрываем с заданной вероятностью (детерминированно для демо)
-      // Чередуем так, чтобы winRate ≈ p
-      const isWin = (step - 1) % Math.round(1 / p) !== 0;
+      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
+      const isWin = step === stepsCount;
 
       let profitLoss = 0;
       if (isWin) {

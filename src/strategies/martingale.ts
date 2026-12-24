@@ -1,48 +1,67 @@
 import { Strategy, StrategyParams, CalculationResult, StepResult } from '../types';
 
 /**
- * Мартингейл: удвоение ставки после каждого проигрыша до выигрыша или лимита.
- * После выигрыша — возврат к базовой ставке.
+ * Мартингейл (догон) — формула из DogonBot:
+ *   цель     = (kf − 1) × первая ставка
+ *   ставка_i = (цель + расход_{i-1}) / (kf − 1)
+ * Выигрыш на шаге N перекрывает все прошлые проигрыши и даёт прибыль «цель».
+ * При kf = 2 это классическое удвоение: 1, 2, 4, 8…
  */
 export const martingaleStrategy: Strategy = {
   id: 'martingale',
-  name: 'Мартингейл',
-  description: 'Удвоение ставки после проигрыша. Возврат к базовой после выигрыша.',
+  name: 'Мартингейл (догон)',
+  description: 'Догон: ставка = (цель + расход) / (kf − 1). При kf = 2 — удвоение.',
   icon: '📈',
   defaultParams: {
     maxSteps: 10,
-    martingaleLimit: 7,
     odds: 2.0,
   },
   validateParams(params: StrategyParams): string | null {
     if (!params.bank && !params.firstBet) return 'Укажите банк или первую ставку';
     if (!params.odds || params.odds < 1.01) return 'Коэффициент должен быть > 1.01';
     if (!params.maxSteps || params.maxSteps < 1) return 'Нужно минимум 1 шаг';
-    if (params.martingaleLimit !== undefined && params.martingaleLimit < 1) return 'Лимит удвоений должен быть ≥ 1';
     return null;
   },
   calculate(params: StrategyParams): CalculationResult {
-    const baseBet = params.firstBet || params.bank! * 0.01; // 1% банка по умолчанию
-    const limit = params.martingaleLimit ?? 7;
     const odds = params.odds;
+    const k = odds - 1;
     const stepsCount = params.maxSteps;
-    const initialBank = params.bank ?? baseBet * Math.pow(2, limit + 1); // оценка нужного банка
 
+    // Коэффициенты ставок догона при первой ставке = 1:
+    // цель = k × 1,  c_i = (k + расход_{i-1}) / k
+    const coeffs: number[] = [];
+    let spentCoeff = 0;
+    for (let i = 0; i < stepsCount; i++) {
+      const c = (k + spentCoeff) / k;
+      coeffs.push(c);
+      spentCoeff += c;
+    }
+    const K = spentCoeff; // сумма коэффициентов: во сколько раз банк больше первой ставки
+
+    let st1: number;
+    let initialBank: number;
+    if (params.bank !== undefined) {
+      // «От банка» (shagStav): разбиваем весь банк на N шагов догона
+      initialBank = params.bank;
+      st1 = initialBank / K;
+    } else {
+      // «От первой ставки» (rass4et): банк = сумма ставок на N шагов
+      st1 = params.firstBet!;
+      initialBank = st1 * K;
+    }
     let bank = initialBank;
-    let currentBet = baseBet;
-    let consecutiveLosses = 0;
     let cumulativeProfit = 0;
     let maxDrawdown = 0;
     let maxBet = 0;
     let wins = 0;
     let bust = false;
-
     const steps: StepResult[] = [];
 
     for (let step = 1; step <= stepsCount; step++) {
-      if (bank < currentBet) {
+      const bet = st1 * coeffs[step - 1];
+
+      if (bank + 1e-9 < bet) {
         bust = true;
-        // Заполняем оставшиеся шаги нулями
         for (let s = step; s <= stepsCount; s++) {
           steps.push({
             step: s,
@@ -58,26 +77,19 @@ export const martingaleStrategy: Strategy = {
       }
 
       const bankBefore = bank;
-      const betThisStep = currentBet;
-      maxBet = Math.max(maxBet, currentBet);
+      maxBet = Math.max(maxBet, bet);
 
-      // Симуляция: чередуем проигрыш/выигрыш для демонстрации
-      // В реальности это случайно, но для калькулятора показываем "худший/лучший сценарий"
-      // Здесь делаем: проигрываем до лимита, потом выигрываем
-      const isWin = consecutiveLosses >= limit;
+      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
+      const isWin = step === stepsCount;
 
-      let profitLoss = 0;
+      let profitLoss: number;
       if (isWin) {
-        profitLoss = currentBet * (odds - 1);
+        profitLoss = bet * k;
         bank += profitLoss;
         wins++;
-        consecutiveLosses = 0;
-        currentBet = baseBet;
       } else {
-        profitLoss = -currentBet;
-        bank -= currentBet;
-        consecutiveLosses++;
-        currentBet = Math.min(baseBet * Math.pow(2, consecutiveLosses), baseBet * Math.pow(2, limit));
+        profitLoss = -bet;
+        bank -= bet;
       }
 
       cumulativeProfit += profitLoss;
@@ -85,7 +97,7 @@ export const martingaleStrategy: Strategy = {
 
       steps.push({
         step,
-        betAmount: betThisStep,
+        betAmount: bet,
         bankBefore,
         bankAfter: bank,
         profitLoss,

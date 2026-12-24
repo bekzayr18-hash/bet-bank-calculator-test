@@ -29,6 +29,15 @@ export function Results({ result }: Props) {
     [result?.steps]
   );
 
+  // Накопленный расход (сумма ставок нарастающим итогом) для каждой строки
+  const rows = useMemo(() => {
+    let spent = 0;
+    return (result?.steps ?? []).map(s => {
+      spent += s.betAmount;
+      return { ...s, spent };
+    });
+  }, [result?.steps]);
+
   if (!result) return null;
 
   const isProfitable = result.totalProfit >= 0;
@@ -143,6 +152,7 @@ export function Results({ result }: Props) {
               <tr>
                 <th>Шаг</th>
                 <th>Ставка</th>
+                <th>Расход</th>
                 <th>Банк до</th>
                 <th>Банк после</th>
                 <th>P/L</th>
@@ -150,10 +160,11 @@ export function Results({ result }: Props) {
               </tr>
             </thead>
             <tbody>
-              {result.steps.map(step => (
+              {rows.map(step => (
                 <tr key={step.step} className={step.isWin ? 'row-win' : step.betAmount > 0 ? 'row-loss' : ''}>
                   <td>{step.step}</td>
                   <td>{formatMoney(step.betAmount)}</td>
+                  <td>{formatMoney(step.spent)}</td>
                   <td>{formatMoney(step.bankBefore)}</td>
                   <td>{formatMoney(step.bankAfter)}</td>
                   <td>{step.profitLoss >= 0 ? '+' : ''}{formatMoney(step.profitLoss)}</td>
@@ -163,6 +174,9 @@ export function Results({ result }: Props) {
             </tbody>
           </table>
         </div>
+        <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '8px'}}>
+          Шаги 1…N−1 — проигрыши, шаг N — выигрыш (догон). «Расход» — сумма ставок нарастающим итогом.
+        </p>
       </div>
     </div>
   );

@@ -16,10 +16,8 @@ export interface StrategyParams {
   firstBet?: number;
   /** Коэффициент (decimal odds) */
   odds: number;
-  /** Максимальное количество шагов/итераций */
+  /** Глубина догона: N шагов, где шаг N — выигрыш (догон) */
   maxSteps: number;
-  /** Для Мартингейла: лимит удвоений */
-  martingaleLimit?: number;
   /** Для Келли: вероятность прохождения (0-1) */
   kellyProbability?: number;
   /** Для Келли: фракция (0-1), обычно 0.25-0.5 */

@@ -24,7 +24,20 @@ export const dalembertStrategy: Strategy = {
     const unit = baseBet; // 1 единица = базовая ставка
     const odds = params.odds;
     const stepsCount = params.maxSteps;
-    const initialBank = params.bank ?? baseBet * 500;
+
+    // Если банк не задан — необходимый банк = сумма ставок на N шагов
+    // (шаги 1…N−1 — проигрыши, ставка растёт на unit; шаг N — выигрыш)
+    let initialBank: number;
+    if (params.bank !== undefined) {
+      initialBank = params.bank;
+    } else {
+      let bet = baseBet;
+      initialBank = 0;
+      for (let i = 1; i <= stepsCount; i++) {
+        initialBank += bet;
+        if (i < stepsCount) bet += unit;
+      }
+    }
 
     let bank = initialBank;
     let currentBet = baseBet;
@@ -57,9 +70,8 @@ export const dalembertStrategy: Strategy = {
       const betThisStep = currentBet;
       maxBet = Math.max(maxBet, currentBet);
 
-      // Демо: чередуем серии проигрышей и выигрышей
-      const cyclePos = (step - 1) % 6;
-      const isWin = cyclePos >= 3; // 3 проигрыша, 3 выигрыша
+      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
+      const isWin = step === stepsCount;
 
       let profitLoss = 0;
       if (isWin) {

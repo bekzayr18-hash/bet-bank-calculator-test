@@ -34,8 +34,6 @@ export default function App() {
     strategies,
     result,
     error,
-    martingaleLimit,
-    setMartingaleLimit,
     kellyProbability,
     setKellyProbability,
     kellyFraction,
@@ -73,7 +71,6 @@ export default function App() {
       case 'firstBet': setFirstBet(value); break;
       case 'odds': setOdds(value); break;
       case 'maxSteps': setMaxSteps(value); break;
-      case 'martingaleLimit': setMartingaleLimit(value); break;
       case 'kellyProbability': setKellyProbability(value); break;
       case 'kellyFraction': setKellyFraction(value); break;
       case 'flatPercent': setFlatPercent(value); break;
@@ -120,7 +117,6 @@ export default function App() {
             firstBet,
             odds,
             maxSteps,
-            martingaleLimit,
             kellyProbability,
             kellyFraction,
             flatPercent,

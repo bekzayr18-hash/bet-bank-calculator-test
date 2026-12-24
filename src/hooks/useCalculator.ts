@@ -13,7 +13,6 @@ export function useCalculator() {
   const [error, setError] = useState<string | null>(null);
 
   // Стратегия-специфичные параметры
-  const [martingaleLimit, setMartingaleLimit] = useState<string>('7');
   const [kellyProbability, setKellyProbability] = useState<string>('0.55');
   const [kellyFraction, setKellyFraction] = useState<string>('0.25');
   const [flatPercent, setFlatPercent] = useState<string>('3');
@@ -34,9 +33,6 @@ export function useCalculator() {
 
     // Стратегия-специфичные
     switch (strategyId) {
-      case 'martingale':
-        base.martingaleLimit = parseInt(martingaleLimit) || 7;
-        break;
       case 'kelly':
         base.kellyProbability = parseFloat(kellyProbability) || 0.55;
         base.kellyFraction = parseFloat(kellyFraction) || 0.25;
@@ -47,7 +43,7 @@ export function useCalculator() {
     }
 
     return base;
-  }, [mode, bank, firstBet, odds, maxSteps, strategyId, martingaleLimit, kellyProbability, kellyFraction, flatPercent]);
+  }, [mode, bank, firstBet, odds, maxSteps, strategyId, kellyProbability, kellyFraction, flatPercent]);
 
   const calculate = useCallback(() => {
     setError(null);
@@ -107,8 +103,6 @@ export function useCalculator() {
     result,
     error,
     // Стратегия-специфичные
-    martingaleLimit,
-    setMartingaleLimit,
     kellyProbability,
     setKellyProbability,
     kellyFraction,
