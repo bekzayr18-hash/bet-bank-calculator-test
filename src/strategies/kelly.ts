@@ -17,7 +17,7 @@ export const kellyStrategy: Strategy = {
     kellyFraction: 0.25,
   },
   validateParams(params: StrategyParams): string | null {
-    if (!params.bank) return 'Для Келли обязательно указать банк';
+    if (!params.bank && !params.firstBet) return 'Укажите банк или первую ставку';
     if (!params.odds || params.odds < 1.01) return 'Коэффициент должен быть > 1.01';
     if (!params.maxSteps || params.maxSteps < 1) return 'Нужно минимум 1 шаг';
     if (!params.kellyProbability || params.kellyProbability <= 0 || params.kellyProbability >= 1) {
@@ -35,7 +35,6 @@ export const kellyStrategy: Strategy = {
     return null;
   },
   calculate(params: StrategyParams): CalculationResult {
-    const bank0 = params.bank!;
     const odds = params.odds;
     const p = params.kellyProbability!;
     const fraction = params.kellyFraction!;
@@ -44,6 +43,10 @@ export const kellyStrategy: Strategy = {
     const q = 1 - p;
     const kellyFraction = (p * b - q) / b; // полный Келли
     const betFraction = kellyFraction * fraction; // фракционный
+
+    // Если задана «первая ставка», выводим из неё банк:
+    // первая ставка = betFraction от банка  →  банк = ставка / betFraction
+    const bank0 = params.bank ?? params.firstBet! / betFraction;
 
     let bank = bank0;
     let cumulativeProfit = 0;

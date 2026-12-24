@@ -76,10 +76,22 @@ export function useCalculator() {
     setError(null);
   }, []);
 
+  // Смена стратегии или режима сбрасывает результат и прошлую ошибку,
+  // иначе сообщение от предыдущей стратегии остаётся на экране.
+  const changeStrategy = useCallback((id: string) => {
+    setStrategyId(id);
+    reset();
+  }, [reset]);
+
+  const changeMode = useCallback((next: CalculationMode) => {
+    setMode(next);
+    reset();
+  }, [reset]);
+
   return {
     // Состояние
     mode,
-    setMode,
+    setMode: changeMode,
     bank,
     setBank,
     firstBet,
@@ -89,7 +101,7 @@ export function useCalculator() {
     maxSteps,
     setMaxSteps,
     strategyId,
-    setStrategyId,
+    setStrategyId: changeStrategy,
     strategy,
     strategies,
     result,

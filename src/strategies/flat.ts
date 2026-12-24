@@ -6,7 +6,7 @@ import { Strategy, StrategyParams, CalculationResult, StepResult } from '../type
  */
 export const flatStrategy: Strategy = {
   id: 'flat',
-  name: 'Флат (фиксированный %)',
+  name: 'Флат (фикс %)',
   description: 'Ставка = фиксированный % от текущего банка. Консервативно и безопасно.',
   icon: '📏',
   defaultParams: {
@@ -15,7 +15,7 @@ export const flatStrategy: Strategy = {
     flatPercent: 3, // 3%
   },
   validateParams(params: StrategyParams): string | null {
-    if (!params.bank) return 'Для Флата обязательно указать банк';
+    if (!params.bank && !params.firstBet) return 'Укажите банк или первую ставку';
     if (!params.odds || params.odds < 1.01) return 'Коэффициент должен быть > 1.01';
     if (!params.maxSteps || params.maxSteps < 1) return 'Нужно минимум 1 шаг';
     if (!params.flatPercent || params.flatPercent <= 0 || params.flatPercent > 100) {
@@ -24,10 +24,13 @@ export const flatStrategy: Strategy = {
     return null;
   },
   calculate(params: StrategyParams): CalculationResult {
-    const bank0 = params.bank!;
     const odds = params.odds;
     const percent = params.flatPercent! / 100;
     const stepsCount = params.maxSteps;
+
+    // Если задана «первая ставка», выводим из неё банк:
+    // первая ставка = percent от банка  →  банк = ставка / percent
+    const bank0 = params.bank ?? params.firstBet! / percent;
 
     let bank = bank0;
     let cumulativeProfit = 0;
