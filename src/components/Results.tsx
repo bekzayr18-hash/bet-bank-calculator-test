@@ -154,8 +154,6 @@ export function Results({ result, odds }: Props) {
                 <th>Расход</th>
                 <th>Банк до</th>
                 <th>Банк после</th>
-                <th>P/L</th>
-                <th>Σ P/L</th>
                 <th>Доход</th>
               </tr>
             </thead>
@@ -167,8 +165,6 @@ export function Results({ result, odds }: Props) {
                   <td>{formatMoney(step.spent)}</td>
                   <td>{formatMoney(step.bankBefore)}</td>
                   <td>{formatMoney(step.bankAfter)}</td>
-                  <td>{step.profitLoss >= 0 ? '+' : ''}{formatMoney(step.profitLoss)}</td>
-                  <td>{step.cumulativeProfit >= 0 ? '+' : ''}{formatMoney(step.cumulativeProfit)}</td>
                   <td style={{color: step.income >= 0 ? '#00d084' : '#ff4757'}}>
                     {step.income >= 0 ? '+' : ''}{formatMoney(step.income)}
                   </td>
@@ -180,7 +176,7 @@ export function Results({ result, odds }: Props) {
         <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '8px'}}>
           Шаги 1…N−1 — проигрыши, шаг N — выигрыш (догон). «Расход» — сумма ставок нарастающим итогом.
           «Доход» — результат, если выигрыш наступит на этом шаге, с учётом прошлых расходов:
-          ставка × (kf − 1) − расход до шага. На шаге N совпадает с итогом Σ P/L.
+          ставка × (kf − 1) − расход до шага. На шаге N совпадает с итоговым доходом.
         </p>
       </div>
     </div>
