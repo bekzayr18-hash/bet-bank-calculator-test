@@ -8,7 +8,7 @@ import { Strategy, StrategyParams, CalculationResult, StepResult } from '../type
 export const fibonacciStrategy: Strategy = {
   id: 'fibonacci',
   name: 'Фибоначчи',
-  description: 'Ставка по ряду Фибоначчи после проигрыша, -2 шага после выигрыша.',
+  description: 'Ставки по ряду Фибоначчи (1, 1, 2, 3, 5…): после проигрыша — шаг вперёд, после выигрыша — на 2 шага назад.',
   icon: '🌀',
   defaultParams: {
     maxSteps: 15,
