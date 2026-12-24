@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Хук для инициализации Telegram Web App SDK
@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 export function useTelegram() {
   const [isReady, setIsReady] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+  const backHandlerRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -109,6 +110,30 @@ export function useTelegram() {
     } catch {}
   };
 
+  // Нативная кнопка «Назад» Telegram (используется на экране «Подробнее»)
+  const showBackButton = useCallback((onClick: () => void) => {
+    try {
+      const bb = (window as any).Telegram?.WebApp?.BackButton;
+      if (!bb) return;
+      if (backHandlerRef.current) bb.offClick?.(backHandlerRef.current);
+      backHandlerRef.current = onClick;
+      bb.onClick?.(onClick);
+      bb.show?.();
+    } catch {}
+  }, []);
+
+  const hideBackButton = useCallback(() => {
+    try {
+      const bb = (window as any).Telegram?.WebApp?.BackButton;
+      if (!bb) return;
+      if (backHandlerRef.current) {
+        bb.offClick?.(backHandlerRef.current);
+        backHandlerRef.current = null;
+      }
+      bb.hide?.();
+    } catch {}
+  }, []);
+
   const setMainButton = (params: { text?: string; isVisible?: boolean; isActive?: boolean; onClick?: () => void }) => {
     try {
       const mb = (window as any).Telegram?.WebApp?.MainButton;
@@ -141,6 +166,8 @@ export function useTelegram() {
     showMainButton,
     hideMainButton,
     setMainButton,
+    showBackButton,
+    hideBackButton,
     expand,
     close,
   };

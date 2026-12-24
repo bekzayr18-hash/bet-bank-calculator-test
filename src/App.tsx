@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useCalculator } from './hooks/useCalculator';
 import { useTelegram } from './hooks/useTelegram';
 import { ModeSelector } from './components/ModeSelector';
 import { StrategySelector } from './components/StrategySelector';
 import { InputFields } from './components/InputFields';
 import { Results } from './components/Results';
+import { StrategyDetailScreen } from './components/StrategyDetailScreen';
 
 export default function App() {
   const {
@@ -14,8 +15,12 @@ export default function App() {
     hapticNotification,
     showMainButton,
     hideMainButton,
+    showBackButton,
+    hideBackButton,
     expand,
   } = useTelegram();
+
+  const [detailOpen, setDetailOpen] = useState(false);
 
   const {
     mode,
@@ -47,6 +52,10 @@ export default function App() {
   // Показываем Main Button когда есть данные для расчёта
   useEffect(() => {
     if (!isReady) return;
+    if (detailOpen) {
+      hideMainButton();
+      return;
+    }
     const canCalculate = mode === 'bank'
       ? (bank && odds && maxSteps)
       : (firstBet && odds && maxSteps);
@@ -58,7 +67,17 @@ export default function App() {
     } else {
       hideMainButton();
     }
-  }, [isReady, mode, bank, firstBet, odds, maxSteps, showMainButton, hideMainButton, hapticImpact, calculate]);
+  }, [isReady, detailOpen, mode, bank, firstBet, odds, maxSteps, showMainButton, hideMainButton, hapticImpact, calculate]);
+
+  // Кнопка «Назад» Telegram: на экране «Подробнее» — возврат к калькулятору
+  useEffect(() => {
+    if (!isReady) return;
+    if (detailOpen) {
+      showBackButton(() => setDetailOpen(false));
+    } else {
+      hideBackButton();
+    }
+  }, [isReady, detailOpen, showBackButton, hideBackButton]);
 
   // Расширяем на весь экран при загрузке
   useEffect(() => {
@@ -95,52 +114,62 @@ export default function App() {
 
   return (
     <div className="app" data-theme={theme}>
-      <header>
-        <h1>Bet Bank Calculator</h1>
-        <p className="subtitle">Расчёт банка по финансовым стратегиям</p>
-      </header>
+      {detailOpen && strategy ? (
+        <StrategyDetailScreen strategy={strategy} onBack={() => setDetailOpen(false)} />
+      ) : (
+        <>
+          <header>
+            <h1>Bet Bank Calculator</h1>
+            <p className="subtitle">Расчёт банка по финансовым стратегиям</p>
+          </header>
 
-      <main style={{flex: 1}}>
-        <ModeSelector mode={mode} onChange={setMode} />
+          <main style={{flex: 1}}>
+            <ModeSelector mode={mode} onChange={setMode} />
 
-        <StrategySelector
-          strategies={strategies}
-          selectedId={strategyId}
-          onChange={setStrategyId}
-        />
+            <StrategySelector
+              strategies={strategies}
+              selectedId={strategyId}
+              onChange={setStrategyId}
+              onDetails={() => {
+                hapticImpact('light');
+                setDetailOpen(true);
+              }}
+            />
 
-        <InputFields
-          mode={mode}
-          strategy={strategy}
-          values={{
-            bank,
-            firstBet,
-            odds,
-            maxSteps,
-            kellyProbability,
-            kellyFraction,
-            flatPercent,
-          }}
-          onChange={handleInputChange}
-          error={error}
-        />
+            <InputFields
+              mode={mode}
+              strategy={strategy}
+              values={{
+                bank,
+                firstBet,
+                odds,
+                maxSteps,
+                kellyProbability,
+                kellyFraction,
+                flatPercent,
+              }}
+              onChange={handleInputChange}
+              error={error}
+            />
 
-        <button
-          className="btn btn-primary"
-          onClick={handleCalculate}
-          disabled={error !== null || (mode === 'bank' ? !bank : !firstBet) || !odds || !maxSteps}
-        >
-          Рассчитать
-        </button>
+            <button
+              className="btn btn-primary"
+              onClick={handleCalculate}
+              disabled={error !== null || (mode === 'bank' ? !bank : !firstBet) || !odds || !maxSteps}
+            >
+              Рассчитать
+            </button>
 
-        <Results result={result} />
-      </main>
+            <Results result={result} odds={parseFloat(odds) || 2.0} />
+          </main>
 
-      <footer className="disclaimer">
-        ⚠ <strong>Важно:</strong> Этот калькулятор — учебный инструмент для понимания математики стратегий.
-        Ставки несут высокий риск потери денег. Никогда не ставьте больше, чем готовы потерять.
-        Стратегии вроде Мартингейла <strong>гарантированно ведут к потере банка</strong> на длинной дистанции.
-      </footer>
+          <footer className="disclaimer">
+            ⚠ <strong>Важно:</strong> Этот калькулятор — учебный инструмент для понимания математики стратегий.
+            Ставки несут высокий риск потери денег. Никогда не ставьте больше, чем готовы потерять.
+            Стратегии вроде Мартингейла <strong>гарантированно ведут к потере банка</strong> на длинной дистанции.
+          </footer>
+        </>
+      )}
     </div>
   );
 }

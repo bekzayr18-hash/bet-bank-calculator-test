@@ -4,9 +4,12 @@ interface Props {
   strategies: Strategy[];
   selectedId: string;
   onChange: (id: string) => void;
+  onDetails: () => void;
 }
 
-export function StrategySelector({ strategies, selectedId, onChange }: Props) {
+export function StrategySelector({ strategies, selectedId, onChange, onDetails }: Props) {
+  const selected = strategies.find(s => s.id === selectedId);
+
   return (
     <div className="card">
       <div className="card-title">Финансовая стратегия</div>
@@ -29,8 +32,16 @@ export function StrategySelector({ strategies, selectedId, onChange }: Props) {
         ))}
       </div>
       <p style={{fontSize: '0.75rem', color: 'var(--tg-theme-hint-color)', marginTop: '8px'}}>
-        {strategies.find(s => s.id === selectedId)?.description}
+        {selected?.description}
       </p>
+      <button
+        className="btn btn-secondary"
+        style={{marginTop: '10px', padding: '10px', fontSize: '0.88rem'}}
+        onClick={onDetails}
+        disabled={!selected}
+      >
+        Подробнее
+      </button>
     </div>
   );
 }

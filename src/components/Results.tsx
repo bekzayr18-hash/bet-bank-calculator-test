@@ -1,13 +1,15 @@
 import { useMemo } from 'react';
 import { CalculationResult } from '../types';
+import { buildStepRows } from '../utils/stepRows';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface Props {
   result: CalculationResult | null;
+  odds: number;
 }
 
 function formatMoney(n: number): string {
-  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(n);
+  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2 }).format(n);
 }
 
 function formatMoneySigned(n: number): string {
@@ -19,7 +21,7 @@ function formatPercent(n: number): string {
   return (n * 100).toFixed(1) + '%';
 }
 
-export function Results({ result }: Props) {
+export function Results({ result, odds }: Props) {
   const chartData = useMemo(() =>
     (result?.steps ?? []).map(s => ({
       step: s.step,
@@ -29,14 +31,11 @@ export function Results({ result }: Props) {
     [result?.steps]
   );
 
-  // Накопленный расход (сумма ставок нарастающим итогом) для каждой строки
-  const rows = useMemo(() => {
-    let spent = 0;
-    return (result?.steps ?? []).map(s => {
-      spent += s.betAmount;
-      return { ...s, spent };
-    });
-  }, [result?.steps]);
+  // Строки таблицы: накопленный расход и доход при выигрыше на этом шаге
+  const rows = useMemo(
+    () => buildStepRows(result?.steps ?? [], odds),
+    [result?.steps, odds]
+  );
 
   if (!result) return null;
 
@@ -157,6 +156,7 @@ export function Results({ result }: Props) {
                 <th>Банк после</th>
                 <th>P/L</th>
                 <th>Σ P/L</th>
+                <th>Доход</th>
               </tr>
             </thead>
             <tbody>
@@ -169,6 +169,9 @@ export function Results({ result }: Props) {
                   <td>{formatMoney(step.bankAfter)}</td>
                   <td>{step.profitLoss >= 0 ? '+' : ''}{formatMoney(step.profitLoss)}</td>
                   <td>{step.cumulativeProfit >= 0 ? '+' : ''}{formatMoney(step.cumulativeProfit)}</td>
+                  <td style={{color: step.income >= 0 ? '#00d084' : '#ff4757'}}>
+                    {step.income >= 0 ? '+' : ''}{formatMoney(step.income)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -176,6 +179,8 @@ export function Results({ result }: Props) {
         </div>
         <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '8px'}}>
           Шаги 1…N−1 — проигрыши, шаг N — выигрыш (догон). «Расход» — сумма ставок нарастающим итогом.
+          «Доход» — результат, если выигрыш наступит на этом шаге, с учётом прошлых расходов:
+          ставка × (kf − 1) − расход до шага. На шаге N совпадает с итогом Σ P/L.
         </p>
       </div>
     </div>
