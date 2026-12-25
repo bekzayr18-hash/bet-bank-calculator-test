@@ -3,27 +3,14 @@ import { CalculationMode } from '../types';
 interface Props {
   mode: CalculationMode;
   onChange: (mode: CalculationMode) => void;
+  allowBank: boolean;
 }
 
-export function ModeSelector({ mode, onChange }: Props) {
+export function ModeSelector({ mode, onChange, allowBank }: Props) {
   return (
     <div className="card">
       <div className="card-title">Режим расчёта</div>
       <div className="radio-group">
-        <div className="radio-option">
-          <input
-            type="radio"
-            id="mode-bank"
-            name="mode"
-            value="bank"
-            checked={mode === 'bank'}
-            onChange={() => onChange('bank')}
-          />
-          <label htmlFor="mode-bank">
-            <span className="icon">🏦</span>
-            <span className="name">От банка</span>
-          </label>
-        </div>
         <div className="radio-option">
           <input
             type="radio"
@@ -38,7 +25,28 @@ export function ModeSelector({ mode, onChange }: Props) {
             <span className="name">От первой ставки</span>
           </label>
         </div>
+        {allowBank && (
+          <div className="radio-option">
+            <input
+              type="radio"
+              id="mode-bank"
+              name="mode"
+              value="bank"
+              checked={mode === 'bank'}
+              onChange={() => onChange('bank')}
+            />
+            <label htmlFor="mode-bank">
+              <span className="icon">🏦</span>
+              <span className="name">От банка</span>
+            </label>
+          </div>
+        )}
       </div>
+      {!allowBank && (
+        <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '8px'}}>
+          Режим «От банка» доступен только для Мартингейла.
+        </p>
+      )}
     </div>
   );
 }

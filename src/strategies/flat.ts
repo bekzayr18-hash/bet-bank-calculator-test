@@ -1,36 +1,37 @@
 import { Strategy, StrategyParams, CalculationResult, StepResult } from '../types';
+import { getSeriesPlan, isWinAt, validateCommon } from './common';
 
 /**
- * Флат (Flat): фиксированный % от банка на каждой ставке.
- * Самая консервативная стратегия.
+ * Флат (Flat): фиксированный процент от текущего банка (по умолчанию 3%).
+ * Ставка не зависит от предыдущих исходов напрямую — только от текущего банка.
  */
 export const flatStrategy: Strategy = {
   id: 'flat',
   name: 'Флат (фикс %)',
-  description: 'Ставка = фиксированный % от текущего банка. Консервативно и безопасно.',
+  description: 'Ставка = 3% от текущего банка. Консервативно и безопасно.',
   icon: '📏',
   defaultParams: {
-    maxSteps: 30,
+    maxSteps: 10,
     odds: 2.0,
-    flatPercent: 3, // 3%
+    flatPercent: 3,
   },
   validateParams(params: StrategyParams): string | null {
-    if (!params.bank && !params.firstBet) return 'Укажите банк или первую ставку';
-    if (!params.odds || params.odds < 1.01) return 'Коэффициент должен быть > 1.01';
-    if (!params.maxSteps || params.maxSteps < 1) return 'Нужно минимум 1 шаг';
-    if (!params.flatPercent || params.flatPercent <= 0 || params.flatPercent > 100) {
+    if (!params.firstBet || params.firstBet <= 0) return 'Укажите первую ставку';
+    const common = validateCommon(params);
+    if (common) return common;
+    if (params.flatPercent !== undefined && (params.flatPercent <= 0 || params.flatPercent > 100)) {
       return 'Процент должен быть от 0.1 до 100';
     }
     return null;
   },
   calculate(params: StrategyParams): CalculationResult {
     const odds = params.odds;
-    const percent = params.flatPercent! / 100;
-    const stepsCount = params.maxSteps;
+    const percent = (params.flatPercent ?? 3) / 100;
+    const stepsPerMatch = params.maxSteps;
+    const plan = getSeriesPlan(params);
 
-    // Если задана «первая ставка», выводим из неё банк:
-    // первая ставка = percent от банка  →  банк = ставка / percent
-    const bank0 = params.bank ?? params.firstBet! / percent;
+    // Первая ставка = percent от банка  →  банк = первая ставка / percent
+    const bank0 = params.firstBet! / percent;
 
     let bank = bank0;
     let cumulativeProfit = 0;
@@ -38,57 +39,56 @@ export const flatStrategy: Strategy = {
     let maxBet = 0;
     let wins = 0;
     let bust = false;
-
+    let stopped = false;
+    let globalStep = 0;
     const steps: StepResult[] = [];
 
-    for (let step = 1; step <= stepsCount; step++) {
-      const currentBet = bank * percent;
+    for (let match = 1; match <= plan.matches && !stopped; match++) {
+      for (let stepInMatch = 1; stepInMatch <= stepsPerMatch; stepInMatch++) {
+        const currentBet = bank * percent;
 
-      if (bank < currentBet || currentBet < 0.01) {
-        bust = true;
-        for (let s = step; s <= stepsCount; s++) {
-          steps.push({
-            step: s,
-            betAmount: 0,
-            bankBefore: bank,
-            bankAfter: bank,
-            profitLoss: 0,
-            isWin: false,
-            cumulativeProfit,
-          });
+        if (bank <= 0 || bank < currentBet - 1e-9 || currentBet < 0.01) {
+          bust = true;
+          stopped = true;
+          break;
         }
-        break;
+
+        const bankBefore = bank;
+        maxBet = Math.max(maxBet, currentBet);
+        const isWin = isWinAt(plan, match, stepInMatch);
+
+        let profitLoss: number;
+        if (isWin) {
+          profitLoss = currentBet * (odds - 1);
+          bank += profitLoss;
+          wins++;
+        } else {
+          profitLoss = -currentBet;
+          bank -= currentBet;
+        }
+
+        cumulativeProfit += profitLoss;
+        maxDrawdown = Math.max(maxDrawdown, bank0 - bank);
+        globalStep++;
+
+        steps.push({
+          step: globalStep,
+          match,
+          stepInMatch,
+          betAmount: currentBet,
+          bankBefore,
+          bankAfter: bank,
+          profitLoss,
+          isWin,
+          cumulativeProfit,
+        });
+
+        if (isWin) break; // матч завершается на выигрышном шаге
       }
-
-      const bankBefore = bank;
-      maxBet = Math.max(maxBet, currentBet);
-
-      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
-      const isWin = step === stepsCount;
-
-      let profitLoss = 0;
-      if (isWin) {
-        profitLoss = currentBet * (odds - 1);
-        bank += profitLoss;
-        wins++;
-      } else {
-        profitLoss = -currentBet;
-        bank -= currentBet;
-      }
-
-      cumulativeProfit += profitLoss;
-      maxDrawdown = Math.max(maxDrawdown, bank0 - bank);
-
-      steps.push({
-        step,
-        betAmount: currentBet,
-        bankBefore,
-        bankAfter: bank,
-        profitLoss,
-        isWin,
-        cumulativeProfit,
-      });
     }
+
+    if (bank <= 1e-9) bust = true;
+    const actualMatches = steps.length > 0 ? steps[steps.length - 1].match : 0;
 
     return {
       steps,
@@ -97,8 +97,9 @@ export const flatStrategy: Strategy = {
       totalProfit: cumulativeProfit,
       maxDrawdown,
       maxBet,
-      winRate: stepsCount > 0 ? wins / stepsCount : 0,
+      winRate: steps.length > 0 ? wins / steps.length : 0,
       bust,
+      matchCount: Math.max(plan.matches, actualMatches),
     };
   },
 };

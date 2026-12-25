@@ -33,6 +33,14 @@ export default function App() {
     setOdds,
     maxSteps,
     setMaxSteps,
+    winStep,
+    setWinStep,
+    seriesEnabled,
+    setSeriesEnabled,
+    seriesMatches,
+    setSeriesMatches,
+    winningMatch,
+    setWinningMatch,
     strategyId,
     setStrategyId,
     strategy,
@@ -43,8 +51,6 @@ export default function App() {
     setKellyProbability,
     kellyFraction,
     setKellyFraction,
-    flatPercent,
-    setFlatPercent,
     calculate,
     reset,
   } = useCalculator();
@@ -90,9 +96,12 @@ export default function App() {
       case 'firstBet': setFirstBet(value); break;
       case 'odds': setOdds(value); break;
       case 'maxSteps': setMaxSteps(value); break;
+      case 'winStep': setWinStep(value); break;
+      case 'seriesEnabled': setSeriesEnabled(value === 'true'); break;
+      case 'seriesMatches': setSeriesMatches(value); break;
+      case 'winningMatch': setWinningMatch(value); break;
       case 'kellyProbability': setKellyProbability(value); break;
       case 'kellyFraction': setKellyFraction(value); break;
-      case 'flatPercent': setFlatPercent(value); break;
     }
     reset(); // сбрасываем результат при изменении параметров
   };
@@ -124,7 +133,11 @@ export default function App() {
           </header>
 
           <main style={{flex: 1}}>
-            <ModeSelector mode={mode} onChange={setMode} />
+            <ModeSelector
+              mode={mode}
+              onChange={setMode}
+              allowBank={strategyId === 'martingale'}
+            />
 
             <StrategySelector
               strategies={strategies}
@@ -144,9 +157,12 @@ export default function App() {
                 firstBet,
                 odds,
                 maxSteps,
+                winStep,
+                seriesEnabled,
+                seriesMatches,
+                winningMatch,
                 kellyProbability,
                 kellyFraction,
-                flatPercent,
               }}
               onChange={handleInputChange}
               error={error}

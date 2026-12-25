@@ -3,19 +3,22 @@ import { StrategyParams, CalculationResult, CalculationMode } from '../types';
 import { strategies, getStrategy, DEFAULT_STRATEGY_ID } from '../strategies';
 
 export function useCalculator() {
-  const [mode, setMode] = useState<CalculationMode>('bank');
+  const [mode, setMode] = useState<CalculationMode>('firstBet');
   const [bank, setBank] = useState<string>('');
   const [firstBet, setFirstBet] = useState<string>('');
   const [odds, setOdds] = useState<string>('2.0');
   const [maxSteps, setMaxSteps] = useState<string>('10');
+  const [winStep, setWinStep] = useState<string>('0');
+  const [seriesEnabled, setSeriesEnabled] = useState<boolean>(false);
+  const [seriesMatches, setSeriesMatches] = useState<string>('3');
+  const [winningMatch, setWinningMatch] = useState<string>('0');
   const [strategyId, setStrategyId] = useState<string>(DEFAULT_STRATEGY_ID);
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Стратегия-специфичные параметры
+  // Стратегия-специфичные параметры (Келли)
   const [kellyProbability, setKellyProbability] = useState<string>('0.55');
   const [kellyFraction, setKellyFraction] = useState<string>('0.25');
-  const [flatPercent, setFlatPercent] = useState<string>('3');
 
   const strategy = useMemo(() => getStrategy(strategyId), [strategyId]);
 
@@ -23,27 +26,35 @@ export function useCalculator() {
     const base: StrategyParams = {
       odds: parseFloat(odds) || 2.0,
       maxSteps: parseInt(maxSteps) || 10,
+      winStep: Math.max(0, parseInt(winStep) || 0),
+      seriesEnabled,
     };
 
-    if (mode === 'bank') {
+    // «От банка» доступен только для Мартингейла; для остальных — от первой ставки
+    if (mode === 'bank' && strategyId === 'martingale') {
       base.bank = parseFloat(bank) || 0;
     } else {
       base.firstBet = parseFloat(firstBet) || 0;
     }
 
-    // Стратегия-специфичные
-    switch (strategyId) {
-      case 'kelly':
-        base.kellyProbability = parseFloat(kellyProbability) || 0.55;
-        base.kellyFraction = parseFloat(kellyFraction) || 0.25;
-        break;
-      case 'flat':
-        base.flatPercent = parseFloat(flatPercent) || 3;
-        break;
+    if (seriesEnabled) {
+      const sm = Math.min(Math.max(parseInt(seriesMatches) || 1, 1), 5);
+      base.seriesMatches = sm;
+      const wm = parseInt(winningMatch) || 0;
+      base.winningMatch = wm > sm ? 0 : Math.max(0, wm);
+    }
+
+    if (strategyId === 'kelly') {
+      base.kellyProbability = parseFloat(kellyProbability) || 0.55;
+      base.kellyFraction = parseFloat(kellyFraction) || 0.25;
     }
 
     return base;
-  }, [mode, bank, firstBet, odds, maxSteps, strategyId, kellyProbability, kellyFraction, flatPercent]);
+  }, [
+    mode, bank, firstBet, odds, maxSteps, winStep,
+    seriesEnabled, seriesMatches, winningMatch,
+    strategyId, kellyProbability, kellyFraction,
+  ]);
 
   const calculate = useCallback(() => {
     setError(null);
@@ -72,17 +83,24 @@ export function useCalculator() {
     setError(null);
   }, []);
 
-  // Смена стратегии или режима сбрасывает результат и прошлую ошибку,
-  // иначе сообщение от предыдущей стратегии остаётся на экране.
+  // Смена стратегии сбрасывает результат и прошлую ошибку.
+  // «От банка» доступен только для Мартингейла — иначе переключаем на первую ставку.
   const changeStrategy = useCallback((id: string) => {
     setStrategyId(id);
+    if (id !== 'martingale' && mode === 'bank') {
+      setMode('firstBet');
+    }
     reset();
-  }, [reset]);
+  }, [mode, reset]);
 
   const changeMode = useCallback((next: CalculationMode) => {
-    setMode(next);
+    if (next === 'bank' && strategyId !== 'martingale') {
+      setMode('firstBet');
+    } else {
+      setMode(next);
+    }
     reset();
-  }, [reset]);
+  }, [strategyId, reset]);
 
   return {
     // Состояние
@@ -96,6 +114,14 @@ export function useCalculator() {
     setOdds,
     maxSteps,
     setMaxSteps,
+    winStep,
+    setWinStep,
+    seriesEnabled,
+    setSeriesEnabled,
+    seriesMatches,
+    setSeriesMatches,
+    winningMatch,
+    setWinningMatch,
     strategyId,
     setStrategyId: changeStrategy,
     strategy,
@@ -107,8 +133,6 @@ export function useCalculator() {
     setKellyProbability,
     kellyFraction,
     setKellyFraction,
-    flatPercent,
-    setFlatPercent,
     // Действия
     calculate,
     reset,

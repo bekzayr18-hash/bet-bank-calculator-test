@@ -1,11 +1,15 @@
-import { Strategy, StrategyParams, CalculationResult, StepResult } from '../types';
+import { Strategy, StrategyParams, CalculationResult } from '../types';
+import { getSeriesPlan, isWinAt, validateCommon, buildResultFromRaw, RawStep } from './common';
 
 /**
  * Мартингейл (догон) — формула из DogonBot:
  *   цель     = (kf − 1) × первая ставка
  *   ставка_i = (цель + расход_{i-1}) / (kf − 1)
- * Выигрыш на шаге N перекрывает все прошлые проигрыши и даёт прибыль «цель».
+ * Выигрыш на выбранном шаге перекрывает прошлые проигрыши матча и даёт прибыль «цель».
  * При kf = 2 это классическое удвоение: 1, 2, 4, 8…
+ *
+ * Режим «От банка» доступен только для этой стратегии:
+ * банк распределяется на plannedMatches × maxSteps шагов догона.
  */
 export const martingaleStrategy: Strategy = {
   id: 'martingale',
@@ -17,104 +21,55 @@ export const martingaleStrategy: Strategy = {
     odds: 2.0,
   },
   validateParams(params: StrategyParams): string | null {
-    if (!params.bank && !params.firstBet) return 'Укажите банк или первую ставку';
-    if (!params.odds || params.odds < 1.01) return 'Коэффициент должен быть > 1.01';
-    if (!params.maxSteps || params.maxSteps < 1) return 'Нужно минимум 1 шаг';
-    return null;
+    const hasBank = params.bank !== undefined && params.bank > 0;
+    const hasFirstBet = params.firstBet !== undefined && params.firstBet > 0;
+    if (!hasBank && !hasFirstBet) return 'Укажите банк или первую ставку';
+    return validateCommon(params);
   },
   calculate(params: StrategyParams): CalculationResult {
     const odds = params.odds;
     const k = odds - 1;
-    const stepsCount = params.maxSteps;
+    const stepsPerMatch = params.maxSteps;
+    const plan = getSeriesPlan(params);
 
     // Коэффициенты ставок догона при первой ставке = 1:
     // цель = k × 1,  c_i = (k + расход_{i-1}) / k
     const coeffs: number[] = [];
     let spentCoeff = 0;
-    for (let i = 0; i < stepsCount; i++) {
+    for (let i = 0; i < stepsPerMatch; i++) {
       const c = (k + spentCoeff) / k;
       coeffs.push(c);
       spentCoeff += c;
     }
-    const K = spentCoeff; // сумма коэффициентов: во сколько раз банк больше первой ставки
+    const K = spentCoeff;
 
-    let st1: number;
-    let initialBank: number;
-    if (params.bank !== undefined) {
-      // «От банка» (shagStav): разбиваем весь банк на N шагов догона
-      initialBank = params.bank;
-      st1 = initialBank / K;
-    } else {
-      // «От первой ставки» (rass4et): банк = сумма ставок на N шагов
-      st1 = params.firstBet!;
-      initialBank = st1 * K;
-    }
-    let bank = initialBank;
-    let cumulativeProfit = 0;
-    let maxDrawdown = 0;
-    let maxBet = 0;
-    let wins = 0;
-    let bust = false;
-    const steps: StepResult[] = [];
+    const bankMode = params.bank !== undefined && params.bank > 0;
+    const plannedMatches = params.seriesEnabled
+      ? Math.min(Math.max(Math.floor(params.seriesMatches ?? 1), 1), 5)
+      : 1;
 
-    for (let step = 1; step <= stepsCount; step++) {
-      const bet = st1 * coeffs[step - 1];
+    // В режиме «от банка» делим банк на все планируемые матчи серии и шаги догона.
+    // В режиме «от первой ставки» первая ставка фиксирована, а банк = сумма всех ставок.
+    const initialBankFromUser = bankMode ? params.bank! : 0;
+    const st1 = bankMode ? initialBankFromUser / (K * plannedMatches) : params.firstBet!;
 
-      if (bank + 1e-9 < bet) {
-        bust = true;
-        for (let s = step; s <= stepsCount; s++) {
-          steps.push({
-            step: s,
-            betAmount: 0,
-            bankBefore: bank,
-            bankAfter: bank,
-            profitLoss: 0,
-            isWin: false,
-            cumulativeProfit,
-          });
-        }
-        break;
+    const raw: RawStep[] = [];
+
+    for (let match = 1; match <= plan.matches; match++) {
+      for (let stepInMatch = 1; stepInMatch <= stepsPerMatch; stepInMatch++) {
+        const bet = st1 * coeffs[stepInMatch - 1];
+        const isWin = isWinAt(plan, match, stepInMatch);
+        const profitLoss = isWin ? bet * k : -bet;
+
+        raw.push({ match, stepInMatch, betAmount: bet, isWin, profitLoss });
+        if (isWin) break; // матч завершается на выигрышном шаге
       }
-
-      const bankBefore = bank;
-      maxBet = Math.max(maxBet, bet);
-
-      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
-      const isWin = step === stepsCount;
-
-      let profitLoss: number;
-      if (isWin) {
-        profitLoss = bet * k;
-        bank += profitLoss;
-        wins++;
-      } else {
-        profitLoss = -bet;
-        bank -= bet;
-      }
-
-      cumulativeProfit += profitLoss;
-      maxDrawdown = Math.max(maxDrawdown, initialBank - bank);
-
-      steps.push({
-        step,
-        betAmount: bet,
-        bankBefore,
-        bankAfter: bank,
-        profitLoss,
-        isWin,
-        cumulativeProfit,
-      });
     }
 
-    return {
-      steps,
-      totalBet: steps.reduce((sum, s) => sum + s.betAmount, 0),
-      finalBank: bank,
-      totalProfit: cumulativeProfit,
-      maxDrawdown,
-      maxBet,
-      winRate: stepsCount > 0 ? wins / stepsCount : 0,
-      bust,
-    };
+    const initialBank = bankMode
+      ? initialBankFromUser
+      : raw.reduce((sum, r) => sum + r.betAmount, 0);
+
+    return buildResultFromRaw(raw, initialBank, plan.matches);
   },
 };

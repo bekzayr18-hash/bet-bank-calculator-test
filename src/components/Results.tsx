@@ -40,6 +40,7 @@ export function Results({ result, odds }: Props) {
   if (!result) return null;
 
   const isProfitable = result.totalProfit >= 0;
+  const hasMatches = result.matchCount > 1;
 
   return (
     <div className="results">
@@ -58,6 +59,12 @@ export function Results({ result, odds }: Props) {
             {formatMoneySigned(result.totalProfit)}
           </div>
         </div>
+        {hasMatches && (
+          <div className="summary-card">
+            <div className="label">Матчей в серии</div>
+            <div className="value">{result.matchCount}</div>
+          </div>
+        )}
         <div className="summary-card">
           <div className="label">Макс. просадка</div>
           <div className="value negative">{formatMoney(result.maxDrawdown)}</div>
@@ -80,6 +87,47 @@ export function Results({ result, odds }: Props) {
             <div className="value negative">Расчёт остановлен</div>
           </div>
         )}
+      </div>
+
+      {/* Таблица шагов — сразу после итоговых карточек */}
+      <div className="card">
+        <div className="card-title">Детализация по шагам</div>
+        <div className="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                {hasMatches && <th>Матч</th>}
+                <th>Шаг</th>
+                <th>Ставка</th>
+                <th>Расход</th>
+                <th>Банк до</th>
+                <th>Банк после</th>
+                <th>Доход</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(step => (
+                <tr key={step.step} className={step.isWin ? 'row-win' : step.betAmount > 0 ? 'row-loss' : ''}>
+                  {hasMatches && <td>{step.match}</td>}
+                  <td>{step.stepInMatch}</td>
+                  <td>{formatMoney(step.betAmount)}</td>
+                  <td>{formatMoney(step.spent)}</td>
+                  <td>{formatMoney(step.bankBefore)}</td>
+                  <td>{formatMoney(step.bankAfter)}</td>
+                  <td style={{color: step.income >= 0 ? '#00d084' : '#ff4757'}}>
+                    {step.income >= 0 ? '+' : ''}{formatMoney(step.income)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '8px'}}>
+          Выигрыш отмечается только на выбранном шаге в выигрышном матче; матч завершается на выигрышном шаге.
+          «Расход» — сумма ставок нарастающим итогом.
+          «Доход» — результат, если выигрыш наступит на этом шаге, с учётом прошлых расходов:
+          ставка × (kf − 1) − расход до шага. На выигрышном шаге совпадает с итоговым доходом.
+        </p>
       </div>
 
       {/* График банка */}
@@ -140,44 +188,6 @@ export function Results({ result, odds }: Props) {
             Прибыль
           </span>
         </div>
-      </div>
-
-      {/* Таблица шагов */}
-      <div className="card">
-        <div className="card-title">Детализация по шагам</div>
-        <div className="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Шаг</th>
-                <th>Ставка</th>
-                <th>Расход</th>
-                <th>Банк до</th>
-                <th>Банк после</th>
-                <th>Доход</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(step => (
-                <tr key={step.step} className={step.isWin ? 'row-win' : step.betAmount > 0 ? 'row-loss' : ''}>
-                  <td>{step.step}</td>
-                  <td>{formatMoney(step.betAmount)}</td>
-                  <td>{formatMoney(step.spent)}</td>
-                  <td>{formatMoney(step.bankBefore)}</td>
-                  <td>{formatMoney(step.bankAfter)}</td>
-                  <td style={{color: step.income >= 0 ? '#00d084' : '#ff4757'}}>
-                    {step.income >= 0 ? '+' : ''}{formatMoney(step.income)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '8px'}}>
-          Шаги 1…N−1 — проигрыши, шаг N — выигрыш (догон). «Расход» — сумма ставок нарастающим итогом.
-          «Доход» — результат, если выигрыш наступит на этом шаге, с учётом прошлых расходов:
-          ставка × (kf − 1) − расход до шага. На шаге N совпадает с итоговым доходом.
-        </p>
       </div>
     </div>
   );

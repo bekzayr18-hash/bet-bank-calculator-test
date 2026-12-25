@@ -10,14 +10,22 @@ export type StrategyId =
 export type CalculationMode = 'bank' | 'firstBet';
 
 export interface StrategyParams {
-  /** Размер банка (если режим bank) */
+  /** Размер банка (режим «от банка» — только для Мартингейла) */
   bank?: number;
-  /** Размер первой ставки (если режим firstBet) */
+  /** Размер первой ставки (режим «от первой ставки») */
   firstBet?: number;
   /** Коэффициент (decimal odds) */
   odds: number;
-  /** Глубина догона: N шагов, где шаг N — выигрыш (догон) */
+  /** Глубина догона: максимум шагов (ставок) в одном матче */
   maxSteps: number;
+  /** Номер шага, на котором фиксируется выигрыш. 0 — без выигрыша (все шаги проигрышные) */
+  winStep?: number;
+  /** Включить серию из нескольких матчей подряд */
+  seriesEnabled?: boolean;
+  /** Количество матчей в серии (1–5) */
+  seriesMatches?: number;
+  /** В каком матче серии будет выигрыш. 0 — ни в одном (все матчи проигрышные) */
+  winningMatch?: number;
   /** Для Келли: вероятность прохождения (0-1) */
   kellyProbability?: number;
   /** Для Келли: фракция (0-1), обычно 0.25-0.5 */
@@ -27,7 +35,12 @@ export interface StrategyParams {
 }
 
 export interface StepResult {
+  /** Сквозной номер шага во всём расчёте */
   step: number;
+  /** Номер матча в серии (с 1) */
+  match: number;
+  /** Номер шага внутри матча (с 1) */
+  stepInMatch: number;
   betAmount: number;
   bankBefore: number;
   bankAfter: number;
@@ -45,6 +58,8 @@ export interface CalculationResult {
   maxBet: number;
   winRate: number;
   bust: boolean; // банк обнулен до конца шагов
+  /** Сколько матчей реально рассчитано */
+  matchCount: number;
 }
 
 export interface Strategy {

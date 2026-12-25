@@ -1,4 +1,5 @@
 import { Strategy, StrategyParams, CalculationResult, StepResult } from '../types';
+import { getSeriesPlan, isWinAt, validateCommon } from './common';
 
 /**
  * Критерий Келли (фракционный): f* = (p*b - q) / b
@@ -17,9 +18,9 @@ export const kellyStrategy: Strategy = {
     kellyFraction: 0.25,
   },
   validateParams(params: StrategyParams): string | null {
-    if (!params.bank && !params.firstBet) return 'Укажите банк или первую ставку';
-    if (!params.odds || params.odds < 1.01) return 'Коэффициент должен быть > 1.01';
-    if (!params.maxSteps || params.maxSteps < 1) return 'Нужно минимум 1 шаг';
+    if (!params.firstBet || params.firstBet <= 0) return 'Укажите первую ставку';
+    const common = validateCommon(params);
+    if (common) return common;
     if (!params.kellyProbability || params.kellyProbability <= 0 || params.kellyProbability >= 1) {
       return 'Вероятность должна быть от 0 до 1 (например, 0.55)';
     }
@@ -38,15 +39,15 @@ export const kellyStrategy: Strategy = {
     const odds = params.odds;
     const p = params.kellyProbability!;
     const fraction = params.kellyFraction!;
-    const stepsCount = params.maxSteps;
+    const stepsPerMatch = params.maxSteps;
+    const plan = getSeriesPlan(params);
     const b = odds - 1;
     const q = 1 - p;
     const kellyFraction = (p * b - q) / b; // полный Келли
     const betFraction = kellyFraction * fraction; // фракционный
 
-    // Если задана «первая ставка», выводим из неё банк:
-    // первая ставка = betFraction от банка  →  банк = ставка / betFraction
-    const bank0 = params.bank ?? params.firstBet! / betFraction;
+    // Первая ставка = betFraction от банка  →  банк = первая ставка / betFraction
+    const bank0 = params.firstBet! / betFraction;
 
     let bank = bank0;
     let cumulativeProfit = 0;
@@ -54,57 +55,56 @@ export const kellyStrategy: Strategy = {
     let maxBet = 0;
     let wins = 0;
     let bust = false;
-
+    let stopped = false;
+    let globalStep = 0;
     const steps: StepResult[] = [];
 
-    for (let step = 1; step <= stepsCount; step++) {
-      const currentBet = bank * betFraction;
+    for (let match = 1; match <= plan.matches && !stopped; match++) {
+      for (let stepInMatch = 1; stepInMatch <= stepsPerMatch; stepInMatch++) {
+        const currentBet = bank * betFraction;
 
-      if (bank < currentBet || currentBet < 0.01) {
-        bust = true;
-        for (let s = step; s <= stepsCount; s++) {
-          steps.push({
-            step: s,
-            betAmount: 0,
-            bankBefore: bank,
-            bankAfter: bank,
-            profitLoss: 0,
-            isWin: false,
-            cumulativeProfit,
-          });
+        if (bank <= 0 || bank < currentBet - 1e-9 || currentBet < 0.01) {
+          bust = true;
+          stopped = true;
+          break;
         }
-        break;
+
+        const bankBefore = bank;
+        maxBet = Math.max(maxBet, currentBet);
+        const isWin = isWinAt(plan, match, stepInMatch);
+
+        let profitLoss: number;
+        if (isWin) {
+          profitLoss = currentBet * b;
+          bank += profitLoss;
+          wins++;
+        } else {
+          profitLoss = -currentBet;
+          bank -= currentBet;
+        }
+
+        cumulativeProfit += profitLoss;
+        maxDrawdown = Math.max(maxDrawdown, bank0 - bank);
+        globalStep++;
+
+        steps.push({
+          step: globalStep,
+          match,
+          stepInMatch,
+          betAmount: currentBet,
+          bankBefore,
+          bankAfter: bank,
+          profitLoss,
+          isWin,
+          cumulativeProfit,
+        });
+
+        if (isWin) break;
       }
-
-      const bankBefore = bank;
-      maxBet = Math.max(maxBet, currentBet);
-
-      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
-      const isWin = step === stepsCount;
-
-      let profitLoss = 0;
-      if (isWin) {
-        profitLoss = currentBet * b;
-        bank += profitLoss;
-        wins++;
-      } else {
-        profitLoss = -currentBet;
-        bank -= currentBet;
-      }
-
-      cumulativeProfit += profitLoss;
-      maxDrawdown = Math.max(maxDrawdown, bank0 - bank);
-
-      steps.push({
-        step,
-        betAmount: currentBet,
-        bankBefore,
-        bankAfter: bank,
-        profitLoss,
-        isWin,
-        cumulativeProfit,
-      });
     }
+
+    if (bank <= 1e-9) bust = true;
+    const actualMatches = steps.length > 0 ? steps[steps.length - 1].match : 0;
 
     return {
       steps,
@@ -113,8 +113,9 @@ export const kellyStrategy: Strategy = {
       totalProfit: cumulativeProfit,
       maxDrawdown,
       maxBet,
-      winRate: stepsCount > 0 ? wins / stepsCount : 0,
+      winRate: steps.length > 0 ? wins / steps.length : 0,
       bust,
+      matchCount: Math.max(plan.matches, actualMatches),
     };
   },
 };

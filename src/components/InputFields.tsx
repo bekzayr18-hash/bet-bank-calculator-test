@@ -8,16 +8,28 @@ interface Props {
     firstBet: string;
     odds: string;
     maxSteps: string;
+    winStep: string;
+    seriesEnabled: boolean;
+    seriesMatches: string;
+    winningMatch: string;
     kellyProbability: string;
     kellyFraction: string;
-    flatPercent: string;
   };
   onChange: (field: string, value: string) => void;
   error: string | null;
 }
 
 export function InputFields({ mode, strategy, values, onChange, error }: Props) {
-  const { bank, firstBet, odds, maxSteps, kellyProbability, kellyFraction, flatPercent } = values;
+  const {
+    bank, firstBet, odds, maxSteps, winStep,
+    seriesEnabled, seriesMatches, winningMatch,
+    kellyProbability, kellyFraction,
+  } = values;
+
+  const matchesCount = Math.min(Math.max(parseInt(seriesMatches) || 1, 1), 5);
+  const wmRaw = parseInt(winningMatch) || 0;
+  const winningValue = wmRaw > matchesCount ? 0 : Math.max(wmRaw, 0);
+  const stepMax = Math.max(parseInt(maxSteps) || 1, 1);
 
   return (
     <>
@@ -70,7 +82,7 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
         </div>
 
         <div className="input-group">
-          <label htmlFor="maxSteps">Глубина догона (шагов до выигрыша)</label>
+          <label htmlFor="maxSteps">Шагов в матче (глубина догона)</label>
           <input
             type="number"
             id="maxSteps"
@@ -83,7 +95,25 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
             placeholder="10"
           />
           <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '6px'}}>
-            Шаги 1…N−1 — проигрыши, шаг N — выигрыш (догон).
+            Максимум ставок в одном матче.
+          </p>
+        </div>
+
+        <div className="input-group">
+          <label htmlFor="winStep">Выигрыш на шаге (0 — без выигрыша)</label>
+          <input
+            type="number"
+            id="winStep"
+            inputMode="numeric"
+            step="1"
+            min="0"
+            max={stepMax}
+            value={winStep}
+            onChange={e => onChange('winStep', e.target.value)}
+            placeholder="0"
+          />
+          <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '6px'}}>
+            0 — все шаги проигрышные. Иначе укажите номер шага (1…N), на котором фиксируется выигрыш.
           </p>
         </div>
 
@@ -121,21 +151,56 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
           </>
         )}
 
-        {strategy?.id === 'flat' && (
-          <div className="input-group">
-            <label htmlFor="flatPercent">% от банка на ставку</label>
+        {/* Серия матчей */}
+        <div className="input-group" style={{marginTop: '4px'}}>
+          <label style={{display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer'}}>
             <input
-              type="number"
-              id="flatPercent"
-              inputMode="decimal"
-              step="0.1"
-              min="0.1"
-              max="20"
-              value={flatPercent}
-              onChange={e => onChange('flatPercent', e.target.value)}
-              placeholder="3"
+              type="checkbox"
+              id="seriesEnabled"
+              checked={seriesEnabled}
+              onChange={e => onChange('seriesEnabled', e.target.checked ? 'true' : 'false')}
+              style={{width: '18px', height: '18px', margin: 0, accentColor: 'var(--tg-theme-button-color)'}}
             />
-          </div>
+            <span><strong>Серия</strong> — несколько матчей подряд (до 5)</span>
+          </label>
+        </div>
+
+        {seriesEnabled && (
+          <>
+            <div className="input-group">
+              <label htmlFor="seriesMatches">Матчей в серии (1–5)</label>
+              <input
+                type="number"
+                id="seriesMatches"
+                inputMode="numeric"
+                step="1"
+                min="1"
+                max="5"
+                value={seriesMatches}
+                onChange={e => onChange('seriesMatches', e.target.value)}
+                placeholder="3"
+              />
+            </div>
+            <div className="input-group">
+              <label htmlFor="winningMatch">На каком матче серии будет выигрышная ставка</label>
+              <div className="select-wrapper">
+                <select
+                  id="winningMatch"
+                  value={String(winningValue)}
+                  onChange={e => onChange('winningMatch', e.target.value)}
+                >
+                  <option value="0">— (нет выигрышного матча)</option>
+                  {Array.from({ length: matchesCount }, (_, i) => i + 1).map(n => (
+                    <option key={n} value={String(n)}>{n}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '-4px'}}>
+              Выигрыш в серии произойдёт в выбранном матче на шаге из поля «Выигрыш на шаге». Если там 0
+              или выбрано «—», все матчи серии проигрышные. Серия заканчивается на выигрышном матче.
+            </p>
+          </>
         )}
       </div>
 

@@ -25,6 +25,15 @@ function paramsSummary(p: StrategyParams): string {
   if (p.firstBet !== undefined) parts.push(`первая ставка ${money(p.firstBet)}`);
   parts.push(`kf = ${p.odds}`);
   parts.push(`шагов: ${p.maxSteps}`);
+  if (p.seriesEnabled) {
+    parts.push(`серия: ${p.seriesMatches ?? 1}`);
+    parts.push(p.winningMatch ? `выигрышный матч: ${p.winningMatch}` : 'нет выигрышного матча');
+  }
+  if (p.winStep && p.winStep > 0) {
+    parts.push(`выигрыш на шаге ${p.winStep}`);
+  } else {
+    parts.push('без выигрыша');
+  }
   if (p.flatPercent !== undefined) parts.push(`${p.flatPercent}% банка`);
   if (p.kellyProbability !== undefined) parts.push(`p = ${p.kellyProbability}`);
   if (p.kellyFraction !== undefined) parts.push(`фракция ${p.kellyFraction}`);
@@ -44,6 +53,7 @@ function Example({
 }) {
   const result = strategy.calculate(params);
   const rows = buildStepRows(result.steps, params.odds);
+  const hasMatches = result.matchCount > 1;
 
   return (
     <div className="detail-example">
@@ -54,7 +64,7 @@ function Example({
         <span>Всего поставлено: <b>{money(result.totalBet)}</b></span>
         <span>Макс. ставка: <b>{money(result.maxBet)}</b></span>
         <span>
-          Доход на шаге {params.maxSteps}:{' '}
+          Итог: {' '}
           <b style={{ color: result.totalProfit >= 0 ? '#00d084' : '#ff4757' }}>
             {signedMoney(result.totalProfit)}
           </b>
@@ -64,6 +74,7 @@ function Example({
         <table>
           <thead>
             <tr>
+              {hasMatches && <th>Матч</th>}
               <th>Шаг</th>
               <th>Ставка</th>
               <th>Расход</th>
@@ -74,7 +85,8 @@ function Example({
           <tbody>
             {rows.map(r => (
               <tr key={r.step} className={r.isWin ? 'row-win' : r.betAmount > 0 ? 'row-loss' : ''}>
-                <td>{r.step}</td>
+                {hasMatches && <td>{r.match}</td>}
+                <td>{r.stepInMatch}</td>
                 <td>{money(r.betAmount)}</td>
                 <td>{money(r.spent)}</td>
                 <td>{r.isWin ? 'выигрыш' : r.betAmount > 0 ? 'проигрыш' : '—'}</td>

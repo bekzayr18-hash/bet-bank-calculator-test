@@ -1,9 +1,10 @@
-import { Strategy, StrategyParams, CalculationResult, StepResult } from '../types';
+import { Strategy, StrategyParams, CalculationResult } from '../types';
+import { getSeriesPlan, isWinAt, validateCommon, buildResultFromRaw, RawStep } from './common';
 
 /**
- * Фибоначчи: ставка = сумма двух предыдущих после проигрыша.
- * После выигрыша — отход на 2 шага назад по последовательности.
- * Последовательность: 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89...
+ * Фибоначчи: ряд 1, 1, 2, 3, 5, 8, 13, 21…
+ * После проигрыша — шаг вперёд по ряду, после выигрыша — на 2 шага назад.
+ * Прогрессия продолжается и между матчами серии.
  */
 export const fibonacciStrategy: Strategy = {
   id: 'fibonacci',
@@ -12,104 +13,49 @@ export const fibonacciStrategy: Strategy = {
   icon: '🌀',
   defaultParams: {
     maxSteps: 15,
-    odds: 2.618, // золотое сечение ~ идеальный коэф для Фибоначчи
+    odds: 2.618,
   },
   validateParams(params: StrategyParams): string | null {
-    if (!params.bank && !params.firstBet) return 'Укажите банк или первую ставку';
-    if (!params.odds || params.odds < 1.01) return 'Коэффициент должен быть > 1.01';
-    if (!params.maxSteps || params.maxSteps < 1) return 'Нужно минимум 1 шаг';
-    return null;
+    if (!params.firstBet || params.firstBet <= 0) return 'Укажите первую ставку';
+    return validateCommon(params);
   },
   calculate(params: StrategyParams): CalculationResult {
-    const baseBet = params.firstBet || params.bank! * 0.01;
+    const baseBet = params.firstBet!;
     const odds = params.odds;
-    const stepsCount = params.maxSteps;
+    const stepsPerMatch = params.maxSteps;
+    const plan = getSeriesPlan(params);
 
-    // Последовательность Фибоначчи
+    // Последовательность Фибоначчи с запасом на все шаги серии
     const fib = [1, 1];
-    for (let i = 2; i <= stepsCount; i++) {
+    const maxIdx = stepsPerMatch * plan.matches + 2;
+    for (let i = 2; i <= maxIdx; i++) {
       fib[i] = fib[i - 1] + fib[i - 2];
     }
 
-    // Если банк не задан — необходимый банк = сумма ставок на N шагов
-    let initialBank: number;
-    if (params.bank !== undefined) {
-      initialBank = params.bank;
-    } else {
-      initialBank = 0;
-      for (let i = 0; i < stepsCount; i++) initialBank += baseBet * fib[i];
-    }
-
-    let bank = initialBank;
     let fibIndex = 0;
-    let cumulativeProfit = 0;
-    let maxDrawdown = 0;
-    let maxBet = 0;
-    let wins = 0;
-    let bust = false;
+    const raw: RawStep[] = [];
 
-    const steps: StepResult[] = [];
+    for (let match = 1; match <= plan.matches; match++) {
+      for (let stepInMatch = 1; stepInMatch <= stepsPerMatch; stepInMatch++) {
+        const bet = baseBet * fib[fibIndex];
+        const isWin = isWinAt(plan, match, stepInMatch);
 
-    for (let step = 1; step <= stepsCount; step++) {
-      const currentBet = baseBet * fib[fibIndex];
-
-      if (bank < currentBet) {
-        bust = true;
-        for (let s = step; s <= stepsCount; s++) {
-          steps.push({
-            step: s,
-            betAmount: 0,
-            bankBefore: bank,
-            bankAfter: bank,
-            profitLoss: 0,
-            isWin: false,
-            cumulativeProfit,
-          });
+        let profitLoss: number;
+        if (isWin) {
+          profitLoss = bet * (odds - 1);
+          fibIndex = Math.max(0, fibIndex - 2);
+        } else {
+          profitLoss = -bet;
+          fibIndex++;
         }
-        break;
+
+        raw.push({ match, stepInMatch, betAmount: bet, isWin, profitLoss });
+        if (isWin) break;
       }
-
-      const bankBefore = bank;
-      maxBet = Math.max(maxBet, currentBet);
-
-      // Догон: шаги 1…N−1 — проигрыши, шаг N — выигрыш
-      const isWin = step === stepsCount;
-
-      let profitLoss = 0;
-      if (isWin) {
-        profitLoss = currentBet * (odds - 1);
-        bank += profitLoss;
-        wins++;
-        fibIndex = Math.max(0, fibIndex - 2);
-      } else {
-        profitLoss = -currentBet;
-        bank -= currentBet;
-        fibIndex = Math.min(fibIndex + 1, fib.length - 1);
-      }
-
-      cumulativeProfit += profitLoss;
-      maxDrawdown = Math.max(maxDrawdown, initialBank - bank);
-
-      steps.push({
-        step,
-        betAmount: currentBet,
-        bankBefore,
-        bankAfter: bank,
-        profitLoss,
-        isWin,
-        cumulativeProfit,
-      });
     }
 
-    return {
-      steps,
-      totalBet: steps.reduce((sum, s) => sum + s.betAmount, 0),
-      finalBank: bank,
-      totalProfit: cumulativeProfit,
-      maxDrawdown,
-      maxBet,
-      winRate: stepsCount > 0 ? wins / stepsCount : 0,
-      bust,
-    };
+    // В режиме «от первой ставки» банк = суммарные затраты на рассчитанную серию
+    const initialBank = raw.reduce((sum, r) => sum + r.betAmount, 0);
+    return buildResultFromRaw(raw, initialBank, plan.matches);
   },
 };
