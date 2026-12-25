@@ -146,7 +146,7 @@ export default function App() {
             <ModeSelector
               mode={mode}
               onChange={setMode}
-              allowBank={strategyId === 'martingale'}
+              allowBank={strategy?.supportsBank === true}
             />
 
             <StrategySelector

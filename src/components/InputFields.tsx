@@ -34,7 +34,7 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
   const matchesCount = Math.min(Math.max(parseInt(seriesMatches) || 1, 1), 5);
   const wmRaw = parseInt(winningMatch) || 0;
   const winningValue = wmRaw > matchesCount ? 0 : Math.max(wmRaw, 0);
-  const stepMax = Math.max(parseInt(maxSteps) || 1, 1);
+  const stepMax = strategy?.id === 'antidogon' ? 3 : Math.max(parseInt(maxSteps) || 1, 1);
 
   return (
     <>
@@ -86,23 +86,35 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
           />
         </div>
 
-        <div className="input-group">
-          <label htmlFor="maxSteps">Шагов в матче (глубина догона)</label>
-          <input
-            type="number"
-            id="maxSteps"
-            inputMode="numeric"
-            step="1"
-            min="1"
-            max="100"
-            value={maxSteps}
-            onChange={e => onChange('maxSteps', e.target.value)}
-            placeholder="10"
-          />
-          <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '6px'}}>
-            Максимум ставок в одном матче.
-          </p>
-        </div>
+        {strategy?.id === 'antidogon' ? (
+          <div className="input-group">
+            <label>Сессия Антидогона</label>
+            <div className="formula" style={{padding: '10px 12px'}}>
+              3 ставки: 1-я = 2-я = база, 3-я = 2×база/(kf−1) — выход в 0
+            </div>
+            <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '6px'}}>
+              При kf = 2 это база, база, 2×база. В каждой следующей сессии база удваивается (до 5 сессий).
+            </p>
+          </div>
+        ) : (
+          <div className="input-group">
+            <label htmlFor="maxSteps">Шагов в матче (глубина догона)</label>
+            <input
+              type="number"
+              id="maxSteps"
+              inputMode="numeric"
+              step="1"
+              min="1"
+              max="100"
+              value={maxSteps}
+              onChange={e => onChange('maxSteps', e.target.value)}
+              placeholder="10"
+            />
+            <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '6px'}}>
+              Максимум ставок в одном матче.
+            </p>
+          </div>
+        )}
 
         <div className="input-group">
           <label htmlFor="winStep">Выигрыш на шаге (0 — без выигрыша)</label>

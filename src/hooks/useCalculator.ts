@@ -28,13 +28,13 @@ export function useCalculator() {
   const buildParams = useCallback((): StrategyParams => {
     const base: StrategyParams = {
       odds: parseFloat(odds) || 2.0,
-      maxSteps: parseInt(maxSteps) || 10,
+      maxSteps: strategyId === 'antidogon' ? 3 : (parseInt(maxSteps) || 10),
       winStep: Math.max(0, parseInt(winStep) || 0),
       seriesEnabled,
     };
 
-    // «От банка» доступен только для Мартингейла; для остальных — от первой ставки
-    if (mode === 'bank' && strategyId === 'martingale') {
+    // «От банка» доступен только для Мартингейла и Антидогона; для остальных — от первой ставки
+    if (mode === 'bank' && (strategyId === 'martingale' || strategyId === 'antidogon')) {
       base.bank = parseFloat(bank) || 0;
     } else {
       base.firstBet = parseFloat(firstBet) || 0;
@@ -102,14 +102,14 @@ export function useCalculator() {
   // «От банка» доступен только для Мартингейла — иначе переключаем на первую ставку.
   const changeStrategy = useCallback((id: string) => {
     setStrategyId(id);
-    if (id !== 'martingale' && mode === 'bank') {
+    if (id !== 'martingale' && id !== 'antidogon' && mode === 'bank') {
       setMode('firstBet');
     }
     reset();
   }, [mode, reset]);
 
   const changeMode = useCallback((next: CalculationMode) => {
-    if (next === 'bank' && strategyId !== 'martingale') {
+    if (next === 'bank' && strategyId !== 'martingale' && strategyId !== 'antidogon') {
       setMode('firstBet');
     } else {
       setMode(next);

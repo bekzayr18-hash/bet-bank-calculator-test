@@ -44,7 +44,7 @@ export function ModeSelector({ mode, onChange, allowBank }: Props) {
       </div>
       {!allowBank && (
         <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '8px'}}>
-          Режим «От банка» доступен только для Мартингейла.
+          Режим «От банка» доступен только для Мартингейла и Антидогона.
         </p>
       )}
     </div>

@@ -1,16 +1,18 @@
 import { Strategy } from '../types';
 import { martingaleStrategy } from './martingale';
+import { flatStrategy } from './flat';
+import { antidogonStrategy } from './antidogon';
 import { fibonacciStrategy } from './fibonacci';
 import { dalembertStrategy } from './dalembert';
 import { kellyStrategy } from './kelly';
-import { flatStrategy } from './flat';
 
 /** Все доступные стратегии в порядке отображения */
 export const strategies: Strategy[] = [
-  flatStrategy,
-  dalembertStrategy,
-  fibonacciStrategy,
   martingaleStrategy,
+  flatStrategy,
+  antidogonStrategy,
+  fibonacciStrategy,
+  dalembertStrategy,
   kellyStrategy,
 ];
 

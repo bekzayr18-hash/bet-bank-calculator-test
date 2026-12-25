@@ -16,6 +16,7 @@ export const martingaleStrategy: Strategy = {
   name: 'Мартингейл (догон)',
   description: 'Догон: фиксированная прибыль от первой ставки или фиксированный множитель.',
   icon: '📈',
+  supportsBank: true,
   defaultParams: {
     maxSteps: 10,
     odds: 2.0,

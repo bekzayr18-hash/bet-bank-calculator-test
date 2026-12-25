@@ -2,6 +2,7 @@
 
 export type StrategyId =
   | 'martingale'
+  | 'antidogon'
   | 'fibonacci'
   | 'dalembert'
   | 'kelly'
@@ -73,6 +74,8 @@ export interface Strategy {
   name: string;
   description: string;
   icon: string;
+  /** Поддерживает ли режим «От банка» (сейчас — Мартингейл и Антидогон) */
+  supportsBank?: boolean;
   calculate: (params: StrategyParams) => CalculationResult;
   validateParams: (params: StrategyParams) => string | null; // null = OK, string = error message
   defaultParams: Partial<StrategyParams>;
