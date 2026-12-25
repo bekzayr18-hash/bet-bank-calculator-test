@@ -1,5 +1,5 @@
 import { Strategy, StrategyParams, CalculationResult, StepResult } from '../types';
-import { getSeriesPlan, isWinAt, validateCommon } from './common';
+import { getSeriesPlan, isWinAt, validateCommon, buildResultFromRaw, RawStep } from './common';
 
 /**
  * Флат (Flat): фиксированный процент от текущего банка (по умолчанию 3%).
@@ -8,7 +8,7 @@ import { getSeriesPlan, isWinAt, validateCommon } from './common';
 export const flatStrategy: Strategy = {
   id: 'flat',
   name: 'Флат (фикс %)',
-  description: 'Ставка = 3% от текущего банка. Консервативно и безопасно.',
+  description: 'Процент от банка (3%) или фиксированная ставка. Консервативно и безопасно.',
   icon: '📏',
   defaultParams: {
     maxSteps: 10,
@@ -19,16 +19,35 @@ export const flatStrategy: Strategy = {
     if (!params.firstBet || params.firstBet <= 0) return 'Укажите первую ставку';
     const common = validateCommon(params);
     if (common) return common;
-    if (params.flatPercent !== undefined && (params.flatPercent <= 0 || params.flatPercent > 100)) {
+    if ((params.flatMode ?? 'percent') === 'percent' &&
+      params.flatPercent !== undefined && (params.flatPercent <= 0 || params.flatPercent > 100)) {
       return 'Процент должен быть от 0.1 до 100';
     }
     return null;
   },
   calculate(params: StrategyParams): CalculationResult {
     const odds = params.odds;
-    const percent = (params.flatPercent ?? 3) / 100;
     const stepsPerMatch = params.maxSteps;
     const plan = getSeriesPlan(params);
+
+    // Фиксированная ставка: размер ставки не меняется (равен первой ставке)
+    if (params.flatMode === 'fixed') {
+      const fixedBet = params.firstBet!;
+      const raw: RawStep[] = [];
+      for (let match = 1; match <= plan.matches; match++) {
+        for (let stepInMatch = 1; stepInMatch <= stepsPerMatch; stepInMatch++) {
+          const isWin = isWinAt(plan, match, stepInMatch);
+          const profitLoss = isWin ? fixedBet * (odds - 1) : -fixedBet;
+          raw.push({ match, stepInMatch, betAmount: fixedBet, isWin, profitLoss });
+          if (isWin) break;
+        }
+      }
+      const initialBank = raw.reduce((sum, r) => sum + r.betAmount, 0);
+      return buildResultFromRaw(raw, initialBank, plan.matches);
+    }
+
+    // Процент от банка (по умолчанию 3%)
+    const percent = (params.flatPercent ?? 3) / 100;
 
     // Первая ставка = percent от банка  →  банк = первая ставка / percent
     const bank0 = params.firstBet! / percent;

@@ -30,6 +30,8 @@ export interface StrategyParams {
   martingaleMode?: 'profit' | 'multiplier';
   /** Мартингейл в режиме множителя: во сколько раз растёт ставка после проигрыша */
   martingaleMultiplier?: number;
+  /** Флат: процент от банка или фиксированная ставка */
+  flatMode?: 'percent' | 'fixed';
   /** Для Келли: вероятность прохождения (0-1) */
   kellyProbability?: number;
   /** Для Келли: фракция (0-1), обычно 0.25-0.5 */

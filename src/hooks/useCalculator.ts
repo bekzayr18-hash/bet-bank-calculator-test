@@ -5,15 +5,16 @@ import { strategies, getStrategy, DEFAULT_STRATEGY_ID } from '../strategies';
 export function useCalculator() {
   const [mode, setMode] = useState<CalculationMode>('firstBet');
   const [bank, setBank] = useState<string>('');
-  const [firstBet, setFirstBet] = useState<string>('');
+  const [firstBet, setFirstBet] = useState<string>('100');
   const [odds, setOdds] = useState<string>('2.0');
-  const [maxSteps, setMaxSteps] = useState<string>('10');
+  const [maxSteps, setMaxSteps] = useState<string>('5');
   const [winStep, setWinStep] = useState<string>('0');
   const [seriesEnabled, setSeriesEnabled] = useState<boolean>(false);
   const [seriesMatches, setSeriesMatches] = useState<string>('3');
   const [winningMatch, setWinningMatch] = useState<string>('0');
   const [martingaleMode, setMartingaleMode] = useState<'profit' | 'multiplier'>('profit');
   const [martingaleMultiplier, setMartingaleMultiplier] = useState<string>('2');
+  const [flatMode, setFlatMode] = useState<'percent' | 'fixed'>('percent');
   const [strategyId, setStrategyId] = useState<string>(DEFAULT_STRATEGY_ID);
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +54,10 @@ export function useCalculator() {
       }
     }
 
+    if (strategyId === 'flat') {
+      base.flatMode = flatMode;
+    }
+
     if (strategyId === 'kelly') {
       base.kellyProbability = parseFloat(kellyProbability) || 0.55;
       base.kellyFraction = parseFloat(kellyFraction) || 0.25;
@@ -63,7 +68,7 @@ export function useCalculator() {
     mode, bank, firstBet, odds, maxSteps, winStep,
     seriesEnabled, seriesMatches, winningMatch,
     martingaleMode, martingaleMultiplier,
-    strategyId, kellyProbability, kellyFraction,
+    strategyId, kellyProbability, kellyFraction, flatMode,
   ]);
 
   const calculate = useCallback(() => {
@@ -136,6 +141,8 @@ export function useCalculator() {
     setMartingaleMode,
     martingaleMultiplier,
     setMartingaleMultiplier,
+    flatMode,
+    setFlatMode,
     strategyId,
     setStrategyId: changeStrategy,
     strategy,

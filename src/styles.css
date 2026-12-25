@@ -170,6 +170,30 @@ select {
   font-weight: 500;
 }
 
+.strategy-row {
+  display: flex;
+  gap: 8px;
+}
+
+.strategy-row .radio-option {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.strategy-row + .strategy-row {
+  margin-top: 8px;
+}
+
+.strategy-row-secondary .radio-option label {
+  padding: 9px 6px;
+  background: transparent;
+  border-width: 1px;
+}
+
+.strategy-row-secondary .name {
+  font-size: 0.78rem;
+}
+
 .btn {
   width: 100%;
   padding: 14px;

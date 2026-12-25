@@ -46,6 +46,8 @@ export default function App() {
     setMartingaleMode,
     martingaleMultiplier,
     setMartingaleMultiplier,
+    flatMode,
+    setFlatMode,
     strategyId,
     setStrategyId,
     strategy,
@@ -107,6 +109,7 @@ export default function App() {
       case 'winningMatch': setWinningMatch(value); break;
       case 'martingaleMode': setMartingaleMode(value === 'multiplier' ? 'multiplier' : 'profit'); break;
       case 'martingaleMultiplier': setMartingaleMultiplier(value); break;
+      case 'flatMode': setFlatMode(value === 'fixed' ? 'fixed' : 'percent'); break;
       case 'kellyProbability': setKellyProbability(value); break;
       case 'kellyFraction': setKellyFraction(value); break;
     }
@@ -170,6 +173,7 @@ export default function App() {
                 winningMatch,
                 martingaleMode,
                 martingaleMultiplier,
+                flatMode,
                 kellyProbability,
                 kellyFraction,
               }}

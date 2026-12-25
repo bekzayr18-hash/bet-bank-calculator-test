@@ -20,4 +20,4 @@ export function getStrategy(id: string): Strategy | undefined {
 }
 
 /** ID стратегии по умолчанию */
-export const DEFAULT_STRATEGY_ID = 'flat';
+export const DEFAULT_STRATEGY_ID = 'martingale';

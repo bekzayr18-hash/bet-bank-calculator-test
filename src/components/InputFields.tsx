@@ -14,6 +14,7 @@ interface Props {
     winningMatch: string;
     martingaleMode: 'profit' | 'multiplier';
     martingaleMultiplier: string;
+    flatMode: 'percent' | 'fixed';
     kellyProbability: string;
     kellyFraction: string;
   };
@@ -26,6 +27,7 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
     bank, firstBet, odds, maxSteps, winStep,
     seriesEnabled, seriesMatches, winningMatch,
     martingaleMode, martingaleMultiplier,
+    flatMode,
     kellyProbability, kellyFraction,
   } = values;
 
@@ -189,6 +191,27 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
               />
             </div>
           </>
+        )}
+
+        {strategy?.id === 'flat' && (
+          <div className="input-group">
+            <label htmlFor="flatMode">Тип ставки Флата</label>
+            <div className="select-wrapper">
+              <select
+                id="flatMode"
+                value={flatMode}
+                onChange={e => onChange('flatMode', e.target.value)}
+              >
+                <option value="percent">Процент от банка (3%)</option>
+                <option value="fixed">Фиксированная ставка</option>
+              </select>
+            </div>
+            {flatMode === 'fixed' && (
+              <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '6px'}}>
+                Размер ставки не меняется — равен первой ставке.
+              </p>
+            )}
+          </div>
         )}
 
         {/* Серия матчей */}

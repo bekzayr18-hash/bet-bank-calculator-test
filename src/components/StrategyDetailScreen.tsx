@@ -38,6 +38,7 @@ function paramsSummary(p: StrategyParams): string {
   if (p.martingaleMode === 'multiplier') {
     parts.push(`множитель ×${p.martingaleMultiplier ?? 2}`);
   }
+  if (p.flatMode === 'fixed') parts.push('фиксированная ставка');
   if (p.flatPercent !== undefined) parts.push(`${p.flatPercent}% банка`);
   if (p.kellyProbability !== undefined) parts.push(`p = ${p.kellyProbability}`);
   if (p.kellyFraction !== undefined) parts.push(`фракция ${p.kellyFraction}`);
