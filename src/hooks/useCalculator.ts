@@ -12,6 +12,8 @@ export function useCalculator() {
   const [seriesEnabled, setSeriesEnabled] = useState<boolean>(false);
   const [seriesMatches, setSeriesMatches] = useState<string>('3');
   const [winningMatch, setWinningMatch] = useState<string>('0');
+  const [martingaleMode, setMartingaleMode] = useState<'profit' | 'multiplier'>('profit');
+  const [martingaleMultiplier, setMartingaleMultiplier] = useState<string>('2');
   const [strategyId, setStrategyId] = useState<string>(DEFAULT_STRATEGY_ID);
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +46,13 @@ export function useCalculator() {
       base.winningMatch = wm > sm ? 0 : Math.max(0, wm);
     }
 
+    if (strategyId === 'martingale') {
+      base.martingaleMode = martingaleMode;
+      if (martingaleMode === 'multiplier') {
+        base.martingaleMultiplier = parseFloat(martingaleMultiplier) || 2;
+      }
+    }
+
     if (strategyId === 'kelly') {
       base.kellyProbability = parseFloat(kellyProbability) || 0.55;
       base.kellyFraction = parseFloat(kellyFraction) || 0.25;
@@ -53,6 +62,7 @@ export function useCalculator() {
   }, [
     mode, bank, firstBet, odds, maxSteps, winStep,
     seriesEnabled, seriesMatches, winningMatch,
+    martingaleMode, martingaleMultiplier,
     strategyId, kellyProbability, kellyFraction,
   ]);
 
@@ -122,6 +132,10 @@ export function useCalculator() {
     setSeriesMatches,
     winningMatch,
     setWinningMatch,
+    martingaleMode,
+    setMartingaleMode,
+    martingaleMultiplier,
+    setMartingaleMultiplier,
     strategyId,
     setStrategyId: changeStrategy,
     strategy,

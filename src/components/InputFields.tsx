@@ -12,6 +12,8 @@ interface Props {
     seriesEnabled: boolean;
     seriesMatches: string;
     winningMatch: string;
+    martingaleMode: 'profit' | 'multiplier';
+    martingaleMultiplier: string;
     kellyProbability: string;
     kellyFraction: string;
   };
@@ -23,6 +25,7 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
   const {
     bank, firstBet, odds, maxSteps, winStep,
     seriesEnabled, seriesMatches, winningMatch,
+    martingaleMode, martingaleMultiplier,
     kellyProbability, kellyFraction,
   } = values;
 
@@ -118,6 +121,43 @@ export function InputFields({ mode, strategy, values, onChange, error }: Props) 
         </div>
 
         {/* Стратегия-специфичные поля */}
+        {strategy?.id === 'martingale' && (
+          <>
+            <div className="input-group">
+              <label htmlFor="martingaleMode">Прогрессия Мартингейла</label>
+              <div className="select-wrapper">
+                <select
+                  id="martingaleMode"
+                  value={martingaleMode}
+                  onChange={e => onChange('martingaleMode', e.target.value)}
+                >
+                  <option value="profit">Фиксированная прибыль от первой ставки</option>
+                  <option value="multiplier">Фиксированный множитель</option>
+                </select>
+              </div>
+            </div>
+            {martingaleMode === 'multiplier' && (
+              <div className="input-group">
+                <label htmlFor="martingaleMultiplier">Множитель ставки (больше 1)</label>
+                <input
+                  type="number"
+                  id="martingaleMultiplier"
+                  inputMode="decimal"
+                  step="0.1"
+                  min="1.01"
+                  max="100"
+                  value={martingaleMultiplier}
+                  onChange={e => onChange('martingaleMultiplier', e.target.value)}
+                  placeholder="2"
+                />
+                <p style={{fontSize: '0.72rem', color: 'var(--tg-theme-hint-color)', marginTop: '6px'}}>
+                  Каждая следующая ставка = предыдущая × множитель.
+                </p>
+              </div>
+            )}
+          </>
+        )}
+
         {strategy?.id === 'kelly' && (
           <>
             <div className="input-group">

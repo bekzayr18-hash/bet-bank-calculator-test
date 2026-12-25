@@ -6,6 +6,7 @@ import { StrategySelector } from './components/StrategySelector';
 import { InputFields } from './components/InputFields';
 import { Results } from './components/Results';
 import { StrategyDetailScreen } from './components/StrategyDetailScreen';
+import { PromoFooter } from './components/PromoFooter';
 
 export default function App() {
   const {
@@ -41,6 +42,10 @@ export default function App() {
     setSeriesMatches,
     winningMatch,
     setWinningMatch,
+    martingaleMode,
+    setMartingaleMode,
+    martingaleMultiplier,
+    setMartingaleMultiplier,
     strategyId,
     setStrategyId,
     strategy,
@@ -100,6 +105,8 @@ export default function App() {
       case 'seriesEnabled': setSeriesEnabled(value === 'true'); break;
       case 'seriesMatches': setSeriesMatches(value); break;
       case 'winningMatch': setWinningMatch(value); break;
+      case 'martingaleMode': setMartingaleMode(value === 'multiplier' ? 'multiplier' : 'profit'); break;
+      case 'martingaleMultiplier': setMartingaleMultiplier(value); break;
       case 'kellyProbability': setKellyProbability(value); break;
       case 'kellyFraction': setKellyFraction(value); break;
     }
@@ -161,6 +168,8 @@ export default function App() {
                 seriesEnabled,
                 seriesMatches,
                 winningMatch,
+                martingaleMode,
+                martingaleMultiplier,
                 kellyProbability,
                 kellyFraction,
               }}
@@ -184,6 +193,7 @@ export default function App() {
             Ставки несут высокий риск потери денег. Никогда не ставьте больше, чем готовы потерять.
             Стратегии вроде Мартингейла <strong>гарантированно ведут к потере банка</strong> на длинной дистанции.
           </footer>
+          <PromoFooter />
         </>
       )}
     </div>

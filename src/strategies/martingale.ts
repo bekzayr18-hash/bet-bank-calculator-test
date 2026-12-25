@@ -14,7 +14,7 @@ import { getSeriesPlan, isWinAt, validateCommon, buildResultFromRaw, RawStep } f
 export const martingaleStrategy: Strategy = {
   id: 'martingale',
   name: 'Мартингейл (догон)',
-  description: 'Догон: ставка = (цель + расход) / (kf − 1). При kf = 2 — удвоение.',
+  description: 'Догон: фиксированная прибыль от первой ставки или фиксированный множитель.',
   icon: '📈',
   defaultParams: {
     maxSteps: 10,
@@ -24,24 +24,41 @@ export const martingaleStrategy: Strategy = {
     const hasBank = params.bank !== undefined && params.bank > 0;
     const hasFirstBet = params.firstBet !== undefined && params.firstBet > 0;
     if (!hasBank && !hasFirstBet) return 'Укажите банк или первую ставку';
-    return validateCommon(params);
+    const common = validateCommon(params);
+    if (common) return common;
+    if (params.martingaleMode === 'multiplier') {
+      const m = params.martingaleMultiplier ?? 2;
+      if (!Number.isFinite(m) || m <= 1) return 'Множитель должен быть больше 1 (например, 2)';
+    }
+    return null;
   },
   calculate(params: StrategyParams): CalculationResult {
     const odds = params.odds;
     const k = odds - 1;
     const stepsPerMatch = params.maxSteps;
     const plan = getSeriesPlan(params);
+    const isMultiplier = params.martingaleMode === 'multiplier';
 
-    // Коэффициенты ставок догона при первой ставке = 1:
-    // цель = k × 1,  c_i = (k + расход_{i-1}) / k
+    // Коэффициенты ставок при первой ставке = 1:
+    // - «фиксированная прибыль»: c_i = (k + расход_{i-1}) / k
+    // - «фиксированный множитель»: 1, m, m², m³…
     const coeffs: number[] = [];
-    let spentCoeff = 0;
-    for (let i = 0; i < stepsPerMatch; i++) {
-      const c = (k + spentCoeff) / k;
-      coeffs.push(c);
-      spentCoeff += c;
+    if (isMultiplier) {
+      const m = params.martingaleMultiplier ?? 2;
+      let c = 1;
+      for (let i = 0; i < stepsPerMatch; i++) {
+        coeffs.push(c);
+        c *= m;
+      }
+    } else {
+      let spentCoeff = 0;
+      for (let i = 0; i < stepsPerMatch; i++) {
+        const c = (k + spentCoeff) / k;
+        coeffs.push(c);
+        spentCoeff += c;
+      }
     }
-    const K = spentCoeff;
+    const K = coeffs.reduce((sum, c) => sum + c, 0);
 
     const bankMode = params.bank !== undefined && params.bank > 0;
     const plannedMatches = params.seriesEnabled

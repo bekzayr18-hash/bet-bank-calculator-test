@@ -1,6 +1,7 @@
 import { Strategy, StrategyParams } from '../types';
 import { getStrategyDetail } from '../strategyDetails';
 import { buildStepRows } from '../utils/stepRows';
+import { PromoFooter } from './PromoFooter';
 
 interface Props {
   strategy: Strategy;
@@ -33,6 +34,9 @@ function paramsSummary(p: StrategyParams): string {
     parts.push(`выигрыш на шаге ${p.winStep}`);
   } else {
     parts.push('без выигрыша');
+  }
+  if (p.martingaleMode === 'multiplier') {
+    parts.push(`множитель ×${p.martingaleMultiplier ?? 2}`);
   }
   if (p.flatPercent !== undefined) parts.push(`${p.flatPercent}% банка`);
   if (p.kellyProbability !== undefined) parts.push(`p = ${p.kellyProbability}`);
@@ -84,7 +88,14 @@ function Example({
           </thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.step} className={r.isWin ? 'row-win' : r.betAmount > 0 ? 'row-loss' : ''}>
+              <tr
+                key={r.step}
+                className={[
+                  r.isWin ? 'row-win' : r.betAmount > 0 ? 'row-loss' : '',
+                  hasMatches ? (r.match % 2 === 1 ? 'match-odd' : 'match-even') : '',
+                  hasMatches && r.stepInMatch === 1 && r.match > 1 ? 'match-start' : '',
+                ].filter(Boolean).join(' ')}
+              >
                 {hasMatches && <td>{r.match}</td>}
                 <td>{r.stepInMatch}</td>
                 <td>{money(r.betAmount)}</td>
@@ -163,6 +174,7 @@ export function StrategyDetailScreen({ strategy, onBack }: Props) {
       <button className="btn btn-primary back-btn-bottom" onClick={onBack}>
         ← Назад к калькулятору
       </button>
+      <PromoFooter />
     </div>
   );
 }

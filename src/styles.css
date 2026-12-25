@@ -291,6 +291,19 @@ tr:last-child td {
   color: #ff4757;
 }
 
+/* Чередование фона матчей в серии */
+tr.match-odd td {
+  background: rgba(0, 170, 255, 0.07);
+}
+
+tr.match-even td {
+  background: rgba(160, 100, 255, 0.07);
+}
+
+tr.match-start td {
+  border-top: 2px solid #3a3a6a;
+}
+
 .chart-container {
   height: 200px;
   margin-top: 8px;
@@ -309,6 +322,28 @@ tr:last-child td {
 
 .hidden {
   display: none !important;
+}
+
+/* Ссылки на канал и разработчика */
+.promo-footer {
+  margin-top: 12px;
+  padding: 12px;
+  text-align: center;
+  font-size: 0.8rem;
+  background: var(--tg-theme-secondary-bg-color);
+  border-radius: 8px;
+  line-height: 1.6;
+}
+
+.promo-footer a {
+  color: var(--tg-theme-link-color);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.promo-footer p {
+  margin: 4px 0 0;
+  color: var(--tg-theme-hint-color);
 }
 
 /* Экран «Подробнее о стратегии» */
